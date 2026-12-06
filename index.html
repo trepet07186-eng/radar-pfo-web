@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Радар ПФО — Мониторинг обстановки</title>
-<link rel="stylesheet" href="https://unpkg.com"/>
-<script src="https://unpkg.com"></script>
+<link rel="stylesheet" href="https://cloudflare.com"/>
+<script src="https://cloudflare.com"></script>
 <style>
   html, body { margin:0; padding:0; width:100%; height:100%; background:#111417; color:#e6e6e6; font-family:Consolas, monospace; overflow:hidden; }
   #map { width:100%; height:100%; background:#111417; }
@@ -92,10 +92,7 @@ function getIcon(pt) {
 async function refreshRadar() {
   try {
     const resp = await fetch('radar_state.json?t=' + Date.now());
-    if (!resp.ok) {
-      document.getElementById('status-box').innerHTML = '<b style="color:#ff8c00">Ожидание первой сводки...</b>';
-      return;
-    }
+    if (!resp.ok) return;
     const data = await resp.json();
     targetLayer.clearLayers(); boxLayer.clearLayers(); vecLayer.clearLayers();
 
