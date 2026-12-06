@@ -231,7 +231,7 @@ window.addEventListener('resize', renderMap);
 
 async function refreshRadar() {
   try {
-    const resp = await fetch('radar_state.json?t=' + Date.now());
+    const resp = await fetch('radar_state.json?t=' + Date.now(), { cache: 'no-store' });
     if (!resp.ok) return;
     radarData = await resp.json();
     const c = radarData.counters || {};
