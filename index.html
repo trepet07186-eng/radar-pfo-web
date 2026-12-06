@@ -4,40 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Радар ПФО — Мониторинг обстановки</title>
-<link rel="stylesheet" href="https://cloudflare.com"/>
-<script src="https://cloudflare.com"></script>
 <style>
-  html, body { margin:0; padding:0; width:100%; height:100%; background:#111417; color:#e6e6e6; font-family:Consolas, monospace; overflow:hidden; }
-  #map { width:100%; height:100%; background:#111417; }
-  .bpla-dark-tiles { filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%); }
+  html, body { margin:0; padding:0; width:100%; height:100%; background:#111417; color:#e6e6e6; font-family:Consolas, monospace; overflow:hidden; user-select:none; }
+  #viewport { position:relative; width:100%; height:100%; overflow:hidden; cursor:grab; background:#0d1013; }
+  #viewport:active { cursor:grabbing; }
+  #tiles, #vectors, #markers { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
+  #markers { pointer-events:auto; }
+  .tile-img { position:absolute; width:256px; height:256px; filter:invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%); }
+
   .top-bar { position:fixed; top:10px; left:10px; right:10px; z-index:1000; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; pointer-events:none; }
-  .status-pill { pointer-events:auto; background:rgba(20,24,28,0.92); border:1px solid #ffd23f; border-radius:6px; padding:6px 10px; font-size:11px; line-height:1.35; box-shadow:0 2px 10px rgba(0,0,0,0.7); }
+  .status-pill { pointer-events:auto; background:rgba(20,24,28,0.94); border:1px solid #ffd23f; border-radius:6px; padding:6px 10px; font-size:11px; line-height:1.35; box-shadow:0 2px 10px rgba(0,0,0,0.8); }
   .pc-btn { pointer-events:auto; background:linear-gradient(135deg, #1b3b24, #0f2415); border:1px solid #00ff00; color:#00ff00; text-decoration:none; border-radius:6px; padding:7px 11px; font-size:11px; font-weight:bold; box-shadow:0 0 12px rgba(0,255,0,0.25); }
-  .bpla-blink-container, .bpla-medium-container, .bpla-faded-container { position:relative; width:16px; height:16px; }
-  .bpla-blink-core { width:12px; height:12px; background:#00ff00; border:2px solid #fff; border-radius:50%; position:absolute; top:2px; left:2px; box-shadow:0 0 10px #00ff00; }
-  .bpla-blink-pulse { width:16px; height:16px; background:rgba(0,255,0,0.45); border-radius:50%; position:absolute; animation:pulse 1.5s ease-out infinite; }
-  .bpla-medium-core { width:12px; height:12px; background:#ff8c00; border:2px solid #fff; border-radius:50%; position:absolute; top:2px; left:2px; box-shadow:0 0 10px #ff8c00; }
-  .bpla-medium-pulse { width:16px; height:16px; background:rgba(255,140,0,0.45); border-radius:50%; position:absolute; animation:pulse 1.8s ease-out infinite; }
-  .bpla-faded-container { opacity:0.55; }
-  .bpla-faded-core { width:12px; height:12px; background:#7fd67f; border:2px solid #fff; border-radius:50%; position:absolute; top:2px; left:2px; }
-  @keyframes pulse { 0% { transform:scale(0.65); opacity:0.95; } 100% { transform:scale(2.7); opacity:0; } }
-  .bpla-cross-container { position:relative; width:16px; height:16px; }
-  .bpla-cross-line { position:absolute; width:16px; height:2px; background:#ff3333; top:50%; left:50%; }
-  .bpla-cross-1 { transform:translate(-50%,-50%) rotate(45deg); }
-  .bpla-cross-2 { transform:translate(-50%,-50%) rotate(-45deg); }
-  .bpla-other-box { width:40px; height:40px; box-sizing:border-box; border-radius:2px; }
-  .bpla-other-fresh { border:1px dashed #00ff00; box-shadow:0 0 6px rgba(0,255,0,0.5); }
-  .bpla-other-missile-fresh { border:1px dashed #ff1e1e; box-shadow:0 0 8px rgba(255,30,30,0.7); }
-  .bpla-other-medium { border:1px dashed #ff9900; }
-  .bpla-other-faded { border:1px dashed rgba(145,238,145,0.5); }
-  .bpla-vector-line { stroke-dasharray:6 6; animation:vdash 1.2s linear infinite; }
-  @keyframes vdash { to { stroke-dashoffset:-12; } }
-  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background:rgba(20,24,28,0.96)!important; color:#e6e6e6!important; border:1px solid #ffd23f!important; }
-  .leaflet-popup-content { font-size:11px; line-height:1.4; max-width:260px; max-height:200px; overflow-y:auto; }
-  .feed-drawer { position:fixed; left:0; right:0; bottom:0; z-index:1001; background:rgba(18,21,24,0.96); border-top:2px solid #ffd23f; border-radius:12px 12px 0 0; transition:transform 0.25s ease; max-height:52vh; display:flex; flex-direction:column; }
+
+  .zoom-box { position:fixed; right:12px; top:68px; z-index:1000; display:flex; flex-direction:column; gap:4px; }
+  .zoom-btn { width:34px; height:34px; background:rgba(20,24,28,0.94); border:1px solid #ffd23f; color:#ffd23f; font-size:18px; font-weight:bold; border-radius:6px; cursor:pointer; }
+
+  .mk { position:absolute; transform:translate(-50%, -50%); cursor:pointer; }
+  .mk-green { width:12px; height:12px; background:#00ff00; border:2px solid #fff; border-radius:50%; box-shadow:0 0 10px #00ff00; animation:pulse 1.5s infinite; }
+  .mk-orange { width:12px; height:12px; background:#ff8c00; border:2px solid #fff; border-radius:50%; box-shadow:0 0 10px #ff8c00; }
+  .mk-faded { width:10px; height:10px; background:#7fd67f; border:1.5px solid #fff; border-radius:50%; opacity:0.55; }
+  .mk-box { width:36px; height:36px; border:1px dashed #00ff00; border-radius:2px; box-sizing:border-box; }
+  .mk-box.missile { border-color:#ff1e1e; box-shadow:0 0 8px rgba(255,30,30,0.6); }
+  .mk-box.medium { border-color:#ff9900; }
+  .mk-box.faded { border-color:rgba(145,238,145,0.45); }
+  @keyframes pulse { 0%,100% { transform:translate(-50%,-50%) scale(1); } 50% { transform:translate(-50%,-50%) scale(1.35); } }
+
+  .popup-card { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:2000; width:min(90vw, 340px); max-height:60vh; overflow-y:auto; background:rgba(18,22,26,0.98); border:1.5px solid #ffd23f; border-radius:8px; padding:12px; font-size:12px; line-height:1.45; box-shadow:0 0 25px rgba(0,0,0,0.9); display:none; user-select:text; }
+  .popup-close { float:right; background:none; border:1px solid #ffd23f; color:#ffd23f; border-radius:4px; cursor:pointer; padding:1px 7px; font-weight:bold; }
+
+  .feed-drawer { position:fixed; left:0; right:0; bottom:0; z-index:1001; background:rgba(18,21,24,0.97); border-top:2px solid #ffd23f; border-radius:12px 12px 0 0; transition:transform 0.25s ease; max-height:52vh; display:flex; flex-direction:column; }
   .feed-drawer.collapsed { transform:translateY(calc(100% - 38px)); }
-  .feed-header { padding:9px 14px; font-size:12px; font-weight:bold; color:#ffd23f; display:flex; justify-content:space-between; align-items:center; cursor:pointer; user-select:none; }
-  .feed-list { overflow-y:auto; padding:0 12px 14px 12px; font-size:11px; line-height:1.4; }
+  .feed-header { padding:9px 14px; font-size:12px; font-weight:bold; color:#ffd23f; display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
+  .feed-list { overflow-y:auto; padding:0 12px 14px 12px; font-size:11px; line-height:1.4; user-select:text; }
   .feed-item { border-left:2px solid #00ff00; padding:4px 0 4px 8px; margin-bottom:8px; border-bottom:1px solid #22272e; }
   .feed-item.missile { border-left-color:#ff3b3b; }
   .feed-item.alert { border-left-color:#ff8c00; }
@@ -49,7 +47,19 @@
   <div class="status-pill" id="status-box">Загрузка обстановки...</div>
   <a class="pc-btn" href="https://max.ru" target="_blank">💻 ПК-версия (звук + сетка РЛС)</a>
 </div>
-<div id="map"></div>
+<div class="zoom-box">
+  <button class="zoom-btn" onclick="changeZoom(1)">+</button>
+  <button class="zoom-btn" onclick="changeZoom(-1)">−</button>
+</div>
+<div id="viewport">
+  <div id="tiles"></div>
+  <svg id="vectors"></svg>
+  <div id="markers"></div>
+</div>
+<div class="popup-card" id="popup">
+  <button class="popup-close" onclick="document.getElementById('popup').style.display='none'">✕</button>
+  <div id="popup-body"></div>
+</div>
 <div class="feed-drawer collapsed" id="feed-drawer">
   <div class="feed-header" onclick="document.getElementById('feed-drawer').classList.toggle('collapsed')">
     <span id="feed-title">📡 ЛЕНТА СВОДОК (нажмите, чтобы открыть)</span>
@@ -57,80 +67,165 @@
   </div>
   <div class="feed-list" id="feed-list"></div>
 </div><script>
-const map = L.map('map', { zoomControl: false }).setView([54.5, 46.5], 6);
-L.control.zoom({ position: 'topright' }).addTo(map);
-L.tileLayer('https://openstreetmap.org{z}/{x}/{y}.png', {
-  className: 'bpla-dark-tiles', maxZoom: 18, attribution: 'OSM | Радар ПФО'
-}).addTo(map);
+let centerLat = 53.5, centerLon = 44.0, zoom = 5;
+let radarData = { points: [], vectors: [], feed: [], counters: {} };
+let dragging = false, startX = 0, startY = 0, startLat = 0, startLon = 0;
 
-const targetLayer = L.layerGroup().addTo(map);
-const boxLayer = L.layerGroup().addTo(map);
-const vecLayer = L.layerGroup().addTo(map);
-let firstFit = true;
-
-function getIcon(pt) {
-  if (!pt.is_target) {
-    let cls = pt.state === 'fresh' ? (pt.is_missile_alert ? 'bpla-other-missile-fresh' : 'bpla-other-fresh')
-            : (pt.state === 'medium' ? 'bpla-other-medium' : 'bpla-other-faded');
-    return L.divIcon({ className:'', html:`<div class="bpla-other-box ${cls}"></div>`, iconSize:[40,40], iconAnchor:[20,20] });
-  }
-  if (pt.state === 'killed') {
-    return L.divIcon({ className:'', html:'<div class="bpla-cross-container"><div class="bpla-cross-line bpla-cross-1"></div><div class="bpla-cross-line bpla-cross-2"></div></div>', iconSize:[16,16], iconAnchor:[8,8] });
-  }
-  if (pt.state === 'missile') {
-    let col = pt.missile_phase === 'fresh' ? '#ff1744' : (pt.missile_phase === 'medium' ? '#ff8c00' : '#8a2a2a');
-    return L.divIcon({ className:'', html:`<svg width="16" height="16" viewBox="0 0 24 24"><polygon points="12,1 23,22 12,17 1,22" fill="${col}" stroke="#fff" stroke-width="1.6"/></svg>`, iconSize:[16,16], iconAnchor:[8,8] });
-  }
-  let html = pt.state === 'fresh'
-    ? '<div class="bpla-blink-container"><div class="bpla-blink-core"></div><div class="bpla-blink-pulse"></div></div>'
-    : (pt.state === 'medium'
-      ? '<div class="bpla-medium-container"><div class="bpla-medium-core"></div><div class="bpla-medium-pulse"></div></div>'
-      : '<div class="bpla-faded-container"><div class="bpla-faded-core"></div></div>');
-  return L.divIcon({ className:'', html: html, iconSize:[16,16], iconAnchor:[8,8] });
+function latLonToWorld(lat, lon, z) {
+  const scale = 256 * Math.pow(2, z);
+  const x = (lon + 180) / 360 * scale;
+  const sinLat = Math.sin(lat * Math.PI / 180);
+  const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
+  return { x, y };
 }
+
+function worldToLatLon(x, y, z) {
+  const scale = 256 * Math.pow(2, z);
+  const lon = x / scale * 360 - 180;
+  const n = Math.PI - 2 * Math.PI * y / scale;
+  const lat = 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+  return { lat, lon };
+}
+
+function latLonToScreen(lat, lon) {
+  const vp = document.getElementById('viewport');
+  const c = latLonToWorld(centerLat, centerLon, zoom);
+  const p = latLonToWorld(lat, lon, zoom);
+  return { x: vp.clientWidth / 2 + (p.x - c.x), y: vp.clientHeight / 2 + (p.y - c.y) };
+}
+
+function renderMap() {
+  const vp = document.getElementById('viewport');
+  const W = vp.clientWidth, H = vp.clientHeight;
+  const c = latLonToWorld(centerLat, centerLon, zoom);
+  const topLeftX = c.x - W / 2, topLeftY = c.y - H / 2;
+
+  // 1. Тайлы карты
+  const tilesDiv = document.getElementById('tiles');
+  tilesDiv.innerHTML = '';
+  const maxTile = Math.pow(2, zoom);
+  const tx0 = Math.floor(topLeftX / 256), ty0 = Math.floor(topLeftY / 256);
+  const tx1 = Math.floor((topLeftX + W) / 256), ty1 = Math.floor((topLeftY + H) / 256);
+  for (let tx = tx0; tx <= tx1; tx++) {
+    for (let ty = ty0; ty <= ty1; ty++) {
+      if (ty < 0 || ty >= maxTile) continue;
+      const wx = ((tx % maxTile) + maxTile) % maxTile;
+      const img = document.createElement('img');
+      img.className = 'tile-img';
+      img.style.left = (tx * 256 - topLeftX) + 'px';
+      img.style.top = (ty * 256 - topLeftY) + 'px';
+      img.src = "https://tile." + "openstreetmap." + "org/" + zoom + "/" + wx + "/" + ty + ".png";
+      img.onerror = function() {
+        if (!this.dataset.step) {
+          this.dataset.step = "1";
+          this.style.filter = "none";
+          this.src = "https://a.basemaps." + "cartocdn." + "com/dark_all/" + zoom + "/" + wx + "/" + ty + ".png";
+        } else if (this.dataset.step === "1") {
+          this.dataset.step = "2";
+          this.style.filter = "none";
+          this.src = "https://server.arcgisonline." + "com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/" + zoom + "/" + ty + "/" + wx;
+        }
+      };
+      tilesDiv.appendChild(img);
+    }
+  }
+
+  // 2. Векторы направлений
+  const svg = document.getElementById('vectors');
+  svg.innerHTML = '';
+  (radarData.vectors || []).forEach(v => {
+    const a = latLonToScreen(v.from_lat, v.from_lon);
+    const b = latLonToScreen(v.to_lat, v.to_lon);
+    const line = document.createElementNS('http://w3.org', 'line');
+    line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
+    line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
+    line.setAttribute('stroke', v.color || '#ffd23f');
+    line.setAttribute('stroke-width', '2');
+    line.setAttribute('stroke-dasharray', '6 5');
+    svg.appendChild(line);
+  });
+
+  // 3. Метки целей и тревог
+  const mkDiv = document.getElementById('markers');
+  mkDiv.innerHTML = '';
+  (radarData.points || []).forEach(pt => {
+    const pos = latLonToScreen(pt.lat, pt.lon);
+    if (pos.x < -40 || pos.x > W + 40 || pos.y < -40 || pos.y > H + 40) return;
+    const el = document.createElement('div');
+    el.className = 'mk';
+    el.style.left = pos.x + 'px';
+    el.style.top = pos.y + 'px';
+    el.style.zIndex = pt.is_target ? 20 : 5;
+
+    if (!pt.is_target) {
+      el.innerHTML = `<div class="mk-box ${pt.is_missile_alert ? 'missile' : ''} ${pt.state}"></div>`;
+    } else if (pt.state === 'killed') {
+      el.innerHTML = '<svg width="16" height="16"><line x1="2" y1="2" x2="14" y2="14" stroke="#ff3333" stroke-width="2.5"/><line x1="14" y1="2" x2="2" y2="14" stroke="#ff3333" stroke-width="2.5"/></svg>';
+    } else if (pt.state === 'missile') {
+      const col = pt.missile_phase === 'fresh' ? '#ff1744' : (pt.missile_phase === 'medium' ? '#ff8c00' : '#8a2a2a');
+      el.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24"><polygon points="12,1 23,22 12,17 1,22" fill="${col}" stroke="#fff" stroke-width="1.6"/></svg>`;
+    } else {
+      const cls = pt.state === 'fresh' ? 'mk-green' : (pt.state === 'medium' ? 'mk-orange' : 'mk-faded');
+      el.innerHTML = `<div class="${cls}"></div>`;
+    }
+
+    el.onclick = (e) => {
+      e.stopPropagation();
+      document.getElementById('popup-body').innerHTML = `<b>${pt.loc}</b><br><b>Время:</b> ${pt.ts}<br><b>Статус:</b> ${pt.status}<br><br>${pt.text}`;
+      document.getElementById('popup').style.display = 'block';
+    };
+    mkDiv.appendChild(el);
+  });
+}
+
+function changeZoom(delta) {
+  zoom = Math.max(3, Math.min(14, zoom + delta));
+  renderMap();
+}
+
+const vp = document.getElementById('viewport');
+vp.addEventListener('pointerdown', e => {
+  if (e.target.closest('.mk')) return;
+  dragging = true; startX = e.clientX; startY = e.clientY;
+  const c = latLonToWorld(centerLat, centerLon, zoom);
+  startLat = c.x; startLon = c.y;
+});
+window.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const nx = startLat - (e.clientX - startX);
+  const ny = startLon - (e.clientY - startY);
+  const ll = worldToLatLon(nx, ny, zoom);
+  centerLat = Math.max(-80, Math.min(80, ll.lat));
+  centerLon = ll.lon;
+  renderMap();
+});
+window.addEventListener('pointerup', () => dragging = false);
+vp.addEventListener('wheel', e => { e.preventDefault(); changeZoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+window.addEventListener('resize', renderMap);
 
 async function refreshRadar() {
   try {
     const resp = await fetch('radar_state.json?t=' + Date.now());
     if (!resp.ok) return;
-    const data = await resp.json();
-    targetLayer.clearLayers(); boxLayer.clearLayers(); vecLayer.clearLayers();
-
-    const c = data.counters || {};
+    radarData = await resp.json();
+    const c = radarData.counters || {};
     document.getElementById('status-box').innerHTML =
-      `<b style="color:#ffd23f">Обновлено: ${data.updated_at}</b><br>` +
+      `<b style="color:#ffd23f">Обновлено: ${radarData.updated_at}</b><br>` +
       `<span style="color:#00ff00">Актив: ${c.fresh||0}</span> | ` +
       `<span style="color:#ff8c00">Средн: ${c.medium||0}</span> | ` +
       `<span style="color:#ff3333">Ракет: ${c.missile||0}</span> | ` +
       `<span style="color:#9fbf9f">Архив: ${c.faded||0}</span>`;
 
-    const bounds = [];
-    (data.points || []).forEach(pt => {
-      const m = L.marker([pt.lat, pt.lon], { icon: getIcon(pt), zIndexOffset: pt.is_target ? 200 : -200 });
-      m.bindPopup(`<b>${pt.loc}</b><br><b>Время:</b> ${pt.ts}<br><b>Статус:</b> ${pt.status}<br><br>${pt.text}`);
-      (pt.is_target ? targetLayer : boxLayer).addLayer(m);
-      bounds.push([pt.lat, pt.lon]);
-    });
-
-    (data.vectors || []).forEach(v => {
-      L.polyline([[v.from_lat, v.from_lon], [v.to_lat, v.to_lon]], {
-        color: v.color || '#ffd23f', weight: 2, opacity: 0.85, className: 'bpla-vector-line'
-      }).addTo(vecLayer);
-    });
-
-    if (firstFit && bounds.length > 0) {
-      map.fitBounds(bounds, { maxZoom: 8 });
-      firstFit = false;
-    }
-
-    const feed = data.feed || [];
+    const feed = radarData.feed || [];
     document.getElementById('feed-title').innerText = `📡 ЛЕНТА СВОДОК (${feed.length}) — открыть/скрыть`;
     document.getElementById('feed-list').innerHTML = feed.map(item =>
       `<div class="feed-item ${item.kind}"><b>[${item.time}]</b> ${item.text}</div>`
     ).join('');
+    renderMap();
   } catch (e) { console.error(e); }
 }
 
+renderMap();
 refreshRadar();
 setInterval(refreshRadar, 30000);
 </script>
