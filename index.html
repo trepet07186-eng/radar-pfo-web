@@ -6,7 +6,7 @@
 <title>Радар ПФО — Мониторинг обстановки</title>
 <style>
   html, body { margin:0; padding:0; width:100%; height:100%; background:#111417; color:#e6e6e6; font-family:Consolas, monospace; overflow:hidden; user-select:none; }
-  #viewport { position:relative; width:100%; height:100%; overflow:hidden; cursor:grab; background:#0d1013; }
+  #viewport { position:relative; width:100%; height:100%; overflow:hidden; cursor:grab; background:#0d1013; touch-action:none; }
   #viewport:active { cursor:grabbing; }
   #tiles, #vectors, #markers { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
   #markers { pointer-events:auto; }
@@ -89,117 +89,54 @@ function worldToLatLon(x, y, z) {
 
 function latLonToScreen(lat, lon) {
   const vp = document.getElementById('viewport');
-  const c = latLonToWorld(centerLat, centerLon, zoom);
-  const p = latLonToWorld(lat, lon, zoom);
-  return { x: vp.clientWidth / 2 + (p.x - c.x), y: vp.clientHeight / 2 + (p.y - c.y) };
-}
+let pinchDist = 0, pinchZoom = zoom;
 
-function renderMap() {
-  const vp = document.getElementById('viewport');
-  const W = vp.clientWidth, H = vp.clientHeight;
-  const c = latLonToWorld(centerLat, centerLon, zoom);
-  const topLeftX = c.x - W / 2, topLeftY = c.y - H / 2;
-
-  // 1. Тайлы карты
-  const tilesDiv = document.getElementById('tiles');
-  tilesDiv.innerHTML = '';
-  const maxTile = Math.pow(2, zoom);
-  const tx0 = Math.floor(topLeftX / 256), ty0 = Math.floor(topLeftY / 256);
-  const tx1 = Math.floor((topLeftX + W) / 256), ty1 = Math.floor((topLeftY + H) / 256);
-  for (let tx = tx0; tx <= tx1; tx++) {
-    for (let ty = ty0; ty <= ty1; ty++) {
-      if (ty < 0 || ty >= maxTile) continue;
-      const wx = ((tx % maxTile) + maxTile) % maxTile;
-      const img = document.createElement('img');
-      img.className = 'tile-img';
-      img.style.left = (tx * 256 - topLeftX) + 'px';
-      img.style.top = (ty * 256 - topLeftY) + 'px';
-      img.src = "https://tile." + "openstreetmap." + "org/" + zoom + "/" + wx + "/" + ty + ".png";
-      img.onerror = function() {
-        if (!this.dataset.step) {
-          this.dataset.step = "1";
-          this.style.filter = "none";
-          this.src = "https://a.basemaps." + "cartocdn." + "com/dark_all/" + zoom + "/" + wx + "/" + ty + ".png";
-        } else if (this.dataset.step === "1") {
-          this.dataset.step = "2";
-          this.style.filter = "none";
-          this.src = "https://server.arcgisonline." + "com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/" + zoom + "/" + ty + "/" + wx;
-        }
-      };
-      tilesDiv.appendChild(img);
-    }
-  }
-
-  // 2. Векторы направлений
-  const svg = document.getElementById('vectors');
-  svg.innerHTML = '';
-  (radarData.vectors || []).forEach(v => {
-    const a = latLonToScreen(v.from_lat, v.from_lon);
-    const b = latLonToScreen(v.to_lat, v.to_lon);
-    const line = document.createElementNS('http://w3.org', 'line');
-    line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
-    line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
-    line.setAttribute('stroke', v.color || '#ffd23f');
-    line.setAttribute('stroke-width', '2');
-    line.setAttribute('stroke-dasharray', '6 5');
-    svg.appendChild(line);
-  });
-
-  // 3. Метки целей и тревог
-  const mkDiv = document.getElementById('markers');
-  mkDiv.innerHTML = '';
-  (radarData.points || []).forEach(pt => {
-    const pos = latLonToScreen(pt.lat, pt.lon);
-    if (pos.x < -40 || pos.x > W + 40 || pos.y < -40 || pos.y > H + 40) return;
-    const el = document.createElement('div');
-    el.className = 'mk';
-    el.style.left = pos.x + 'px';
-    el.style.top = pos.y + 'px';
-    el.style.zIndex = pt.is_target ? 20 : 5;
-
-    if (!pt.is_target) {
-      el.innerHTML = `<div class="mk-box ${pt.is_missile_alert ? 'missile' : ''} ${pt.state}"></div>`;
-    } else if (pt.state === 'killed') {
-      el.innerHTML = '<svg width="16" height="16"><line x1="2" y1="2" x2="14" y2="14" stroke="#ff3333" stroke-width="2.5"/><line x1="14" y1="2" x2="2" y2="14" stroke="#ff3333" stroke-width="2.5"/></svg>';
-    } else if (pt.state === 'missile') {
-      const col = pt.missile_phase === 'fresh' ? '#ff1744' : (pt.missile_phase === 'medium' ? '#ff8c00' : '#8a2a2a');
-      el.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24"><polygon points="12,1 23,22 12,17 1,22" fill="${col}" stroke="#fff" stroke-width="1.6"/></svg>`;
-    } else {
-      const cls = pt.state === 'fresh' ? 'mk-green' : (pt.state === 'medium' ? 'mk-orange' : 'mk-faded');
-      el.innerHTML = `<div class="${cls}"></div>`;
-    }
-
-    el.onclick = (e) => {
-      e.stopPropagation();
-      document.getElementById('popup-body').innerHTML = `<b>${pt.loc}</b><br><b>Время:</b> ${pt.ts}<br><b>Статус:</b> ${pt.status}<br><br>${pt.text}`;
-      document.getElementById('popup').style.display = 'block';
-    };
-    mkDiv.appendChild(el);
-  });
-}
-
-function changeZoom(delta) {
-  zoom = Math.max(3, Math.min(14, zoom + delta));
-  renderMap();
-}
-
-const vp = document.getElementById('viewport');
-vp.addEventListener('pointerdown', e => {
+vp.addEventListener('mousedown', e => {
   if (e.target.closest('.mk')) return;
   dragging = true; startX = e.clientX; startY = e.clientY;
   const c = latLonToWorld(centerLat, centerLon, zoom);
   startLat = c.x; startLon = c.y;
 });
-window.addEventListener('pointermove', e => {
+window.addEventListener('mousemove', e => {
   if (!dragging) return;
-  const nx = startLat - (e.clientX - startX);
-  const ny = startLon - (e.clientY - startY);
-  const ll = worldToLatLon(nx, ny, zoom);
-  centerLat = Math.max(-80, Math.min(80, ll.lat));
-  centerLon = ll.lon;
+  const ll = worldToLatLon(startLat - (e.clientX - startX), startLon - (e.clientY - startY), zoom);
+  centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon;
   renderMap();
 });
-window.addEventListener('pointerup', () => dragging = false);
+window.addEventListener('mouseup', () => dragging = false);
+
+vp.addEventListener('touchstart', e => {
+  if (e.target.closest('.mk')) return;
+  if (e.touches.length === 1) {
+    dragging = true; pinchDist = 0;
+    startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+    const c = latLonToWorld(centerLat, centerLon, zoom);
+    startLat = c.x; startLon = c.y;
+  } else if (e.touches.length === 2) {
+    dragging = false;
+    pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    pinchZoom = zoom;
+  }
+}, { passive: false });
+
+vp.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (e.touches.length === 1 && dragging) {
+    const ll = worldToLatLon(startLat - (e.touches[0].clientX - startX), startLon - (e.touches[0].clientY - startY), zoom);
+    centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon;
+    renderMap();
+  } else if (e.touches.length === 2 && pinchDist > 0) {
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    const scale = d / pinchDist;
+    const targetZ = Math.max(3, Math.min(14, Math.round(pinchZoom + Math.log2(scale))));
+    if (targetZ !== zoom) { zoom = targetZ; renderMap(); }
+  }
+}, { passive: false });
+
+vp.addEventListener('touchend', e => {
+  if (e.touches.length === 0) { dragging = false; pinchDist = 0; }
+});
+
 vp.addEventListener('wheel', e => { e.preventDefault(); changeZoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
 window.addEventListener('resize', renderMap);
 
