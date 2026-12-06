@@ -12,6 +12,7 @@
   html, body { margin:0; padding:0; width:100%; height:100%; background:#111417; color:#e6e6e6; font-family:Consolas, monospace; overflow:hidden; user-select:none; }
   #viewport { position:relative; width:100%; height:100%; overflow:hidden; cursor:grab; background:#0d1013; touch-action:none; }
   #viewport:active { cursor:grabbing; }
+  #map-stage { position:absolute; top:0; left:0; width:100%; height:100%; transform-origin:0 0; will-change:transform; }
   #tiles, #vectors, #markers { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
   #markers { pointer-events:auto; }
   .tile-img { position:absolute; width:256px; height:256px; filter:invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%); }
@@ -37,8 +38,7 @@
   .popup-close { float:right; background:none; border:1px solid #ffd23f; color:#ffd23f; border-radius:4px; cursor:pointer; padding:1px 7px; font-weight:bold; }
 
   .donate-btn { position:fixed; left:10px; bottom:46px; z-index:1000; background:rgba(20,24,28,0.88); border:1px solid rgba(255,210,63,0.55); color:#ffd23f; text-decoration:none; border-radius:14px; padding:5px 10px; font-size:11px; backdrop-filter:blur(4px); box-shadow:0 2px 8px rgba(0,0,0,0.6); }
-.donate-btn:hover { border-color:#ffd23f; background:rgba(35,40,46,0.95); }
-.feed-drawer { position:fixed; left:0; right:0; bottom:0; z-index:1001; background:rgba(18,21,24,0.97); border-top:2px solid #ffd23f; border-radius:12px 12px 0 0; transition:transform 0.25s ease; max-height:52vh; display:flex; flex-direction:column; }
+  .feed-drawer { position:fixed; left:0; right:0; bottom:0; z-index:1001; background:rgba(18,21,24,0.97); border-top:2px solid #ffd23f; border-radius:12px 12px 0 0; transition:transform 0.25s ease; max-height:52vh; display:flex; flex-direction:column; }
   .feed-drawer.collapsed { transform:translateY(calc(100% - 38px)); }
   .feed-header { padding:9px 14px; font-size:12px; font-weight:bold; color:#ffd23f; display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
   .feed-list { overflow-y:auto; padding:0 12px 14px 12px; font-size:11px; line-height:1.4; user-select:text; }
@@ -54,19 +54,21 @@
   <a class="pc-btn" href="https://max.ru" target="_blank">💻 ПК-версия (звук + сетка РЛС)</a>
 </div>
 <div class="zoom-box">
-  <button class="zoom-btn" onclick="changeZoom(1)">+</button>
-  <button class="zoom-btn" onclick="changeZoom(-1)">−</button>
+  <button class="zoom-btn" onclick="smoothStepZoom(1)">+</button>
+  <button class="zoom-btn" onclick="smoothStepZoom(-1)">−</button>
 </div>
 <div id="viewport">
-  <div id="tiles"></div>
-  <svg id="vectors"></svg>
-  <div id="markers"></div>
+  <div id="map-stage">
+    <div id="tiles"></div>
+    <svg id="vectors"></svg>
+    <div id="markers"></div>
+  </div>
 </div>
 <div class="popup-card" id="popup">
   <button class="popup-close" onclick="document.getElementById('popup').style.display='none'">✕</button>
   <div id="popup-body"></div>
 </div>
-<a class="donate-btn" href="https://pay.cloudtips.ru/p/6c469ab6" target="_blank" rel="noopener">💛 Поддержать проект</a>
+<a class="donate-btn" href="https://cloudtips.ru" target="_blank" rel="noopener">💛 Поддержать проект</a>
 <div class="feed-drawer collapsed" id="feed-drawer">
   <div class="feed-header" onclick="document.getElementById('feed-drawer').classList.toggle('collapsed')">
     <span id="feed-title">📡 ЛЕНТА СВОДОК (нажмите, чтобы открыть)</span>
@@ -76,8 +78,8 @@
 </div><script>
 let centerLat = 53.5, centerLon = 44.0, zoom = 5;
 let radarData = { points: [], vectors: [], feed: [], counters: {} };
-let dragging = false, startX = 0, startY = 0, startLat = 0, startLon = 0;
-let pinchDist = 0, pinchZoom = 5;
+const stage = document.getElementById('map-stage');
+const vp = document.getElementById('viewport');
 
 function latLonToWorld(lat, lon, z) {
   const scale = 256 * Math.pow(2, z);
@@ -96,14 +98,14 @@ function worldToLatLon(x, y, z) {
 }
 
 function latLonToScreen(lat, lon) {
-  const vp = document.getElementById('viewport');
   const c = latLonToWorld(centerLat, centerLon, zoom);
   const p = latLonToWorld(lat, lon, zoom);
   return { x: vp.clientWidth / 2 + (p.x - c.x), y: vp.clientHeight / 2 + (p.y - c.y) };
 }
 
 function renderMap() {
-  const vp = document.getElementById('viewport');
+  stage.style.transition = 'none';
+  stage.style.transform = 'translate(0px, 0px) scale(1)';
   const W = vp.clientWidth, H = vp.clientHeight;
   const c = latLonToWorld(centerLat, centerLon, zoom);
   const topLeftX = c.x - W / 2, topLeftY = c.y - H / 2;
@@ -111,8 +113,8 @@ function renderMap() {
   const tilesDiv = document.getElementById('tiles');
   tilesDiv.innerHTML = '';
   const maxTile = Math.pow(2, zoom);
-  const tx0 = Math.floor(topLeftX / 256), ty0 = Math.floor(topLeftY / 256);
-  const tx1 = Math.floor((topLeftX + W) / 256), ty1 = Math.floor((topLeftY + H) / 256);
+  const tx0 = Math.floor(topLeftX / 256) - 1, ty0 = Math.floor(topLeftY / 256) - 1;
+  const tx1 = Math.floor((topLeftX + W) / 256) + 1, ty1 = Math.floor((topLeftY + H) / 256) + 1;
   for (let tx = tx0; tx <= tx1; tx++) {
     for (let ty = ty0; ty <= ty1; ty++) {
       if (ty < 0 || ty >= maxTile) continue;
@@ -153,7 +155,7 @@ function renderMap() {
   mkDiv.innerHTML = '';
   (radarData.points || []).forEach(pt => {
     const pos = latLonToScreen(pt.lat, pt.lon);
-    if (pos.x < -40 || pos.x > W + 40 || pos.y < -40 || pos.y > H + 40) return;
+    if (pos.x < -120 || pos.x > W + 120 || pos.y < -120 || pos.y > H + 120) return;
     const el = document.createElement('div');
     el.className = 'mk';
     el.style.left = pos.x + 'px';
@@ -180,60 +182,97 @@ function renderMap() {
     mkDiv.appendChild(el);
   });
 }
+function smoothStepZoom(delta) {
+  const targetZ = Math.max(3, Math.min(14, zoom + delta));
+  if (targetZ === zoom) return;
+  const s = delta > 0 ? 2 : 0.5;
+  const cx = vp.clientWidth / 2, cy = vp.clientHeight / 2;
+  stage.style.transition = 'transform 0.22s ease-out';
+  stage.style.transform = `translate(${cx * (1 - s)}px, ${cy * (1 - s)}px) scale(${s})`;
+  setTimeout(() => { zoom = targetZ; renderMap(); }, 220);
+}
 
-function changeZoom(delta) {
-  zoom = Math.max(3, Math.min(14, zoom + delta));
+let mode = null, startX = 0, startY = 0, panX = 0, panY = 0;
+let pStartDist = 0, pStartMidX = 0, pStartMidY = 0, curScale = 1, curTx = 0, curTy = 0;
+
+function applyPan(dx, dy) {
+  panX = dx; panY = dy;
+  stage.style.transform = `translate(${dx}px, ${dy}px) scale(1)`;
+}
+
+function commitPan() {
+  if (panX === 0 && panY === 0) return;
+  const c = latLonToWorld(centerLat, centerLon, zoom);
+  const ll = worldToLatLon(c.x - panX, c.y - panY, zoom);
+  centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon;
+  panX = 0; panY = 0;
   renderMap();
 }
 
-const vp = document.getElementById('viewport');
 vp.addEventListener('mousedown', e => {
   if (e.target.closest('.mk')) return;
-  dragging = true; startX = e.clientX; startY = e.clientY;
-  const c = latLonToWorld(centerLat, centerLon, zoom);
-  startLat = c.x; startLon = c.y;
+  mode = 'pan'; startX = e.clientX; startY = e.clientY;
 });
-window.addEventListener('mousemove', e => {
-  if (!dragging) return;
-  const ll = worldToLatLon(startLat - (e.clientX - startX), startLon - (e.clientY - startY), zoom);
-  centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon;
-  renderMap();
-});
-window.addEventListener('mouseup', () => dragging = false);
+window.addEventListener('mousemove', e => { if (mode === 'pan') applyPan(e.clientX - startX, e.clientY - startY); });
+window.addEventListener('mouseup', () => { if (mode === 'pan') { mode = null; commitPan(); } });
 
 vp.addEventListener('touchstart', e => {
   if (e.target.closest('.mk')) return;
   if (e.touches.length === 1) {
-    dragging = true; pinchDist = 0;
-    startX = e.touches[0].clientX; startY = e.touches[0].clientY;
-    const c = latLonToWorld(centerLat, centerLon, zoom);
-    startLat = c.x; startLon = c.y;
+    mode = 'pan';
+    startX = e.touches[0].clientX - panX;
+    startY = e.touches[0].clientY - panY;
   } else if (e.touches.length === 2) {
-    dragging = false;
-    pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-    pinchZoom = zoom;
+    if (mode === 'pan') commitPan();
+    mode = 'pinch';
+    const t0 = e.touches[0], t1 = e.touches[1];
+    pStartDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+    pStartMidX = (t0.clientX + t1.clientX) / 2;
+    pStartMidY = (t0.clientY + t1.clientY) / 2;
+    curScale = 1; curTx = 0; curTy = 0;
   }
 }, { passive: false });
 
 vp.addEventListener('touchmove', e => {
   e.preventDefault();
-  if (e.touches.length === 1 && dragging) {
-    const ll = worldToLatLon(startLat - (e.touches[0].clientX - startX), startLon - (e.touches[0].clientY - startY), zoom);
-    centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon;
-    renderMap();
-  } else if (e.touches.length === 2 && pinchDist > 0) {
-    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-    const scale = d / pinchDist;
-    const targetZ = Math.max(3, Math.min(14, Math.round(pinchZoom + Math.log2(scale))));
-    if (targetZ !== zoom) { zoom = targetZ; renderMap(); }
+  if (mode === 'pan' && e.touches.length === 1) {
+    applyPan(e.touches[0].clientX - startX, e.touches[0].clientY - startY);
+  } else if (mode === 'pinch' && e.touches.length === 2 && pStartDist > 0) {
+    const t0 = e.touches[0], t1 = e.touches[1];
+    const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+    const midX = (t0.clientX + t1.clientX) / 2;
+    const midY = (t0.clientY + t1.clientY) / 2;
+    const minS = Math.pow(2, 3 - zoom), maxS = Math.pow(2, 14 - zoom);
+    curScale = Math.max(minS, Math.min(maxS, dist / pStartDist));
+    curTx = midX - pStartMidX * curScale;
+    curTy = midY - pStartMidY * curScale;
+    stage.style.transform = `translate(${curTx}px, ${curTy}px) scale(${curScale})`;
   }
 }, { passive: false });
 
 vp.addEventListener('touchend', e => {
-  if (e.touches.length === 0) { dragging = false; pinchDist = 0; }
+  if (mode === 'pan' && e.touches.length === 0) {
+    mode = null; commitPan();
+  } else if (mode === 'pinch' && e.touches.length < 2) {
+    mode = null;
+    const newZ = Math.max(3, Math.min(14, Math.round(zoom + Math.log2(curScale))));
+    const cOld = latLonToWorld(centerLat, centerLon, zoom);
+    const W = vp.clientWidth, H = vp.clientHeight;
+    const centerWorldOldX = cOld.x + ((W / 2 - curTx) / curScale - W / 2);
+    const centerWorldOldY = cOld.y + ((H / 2 - curTy) / curScale - H / 2);
+    const ll = worldToLatLon(centerWorldOldX, centerWorldOldY, zoom);
+    centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon;
+    zoom = newZ;
+    renderMap();
+  }
 });
 
-vp.addEventListener('wheel', e => { e.preventDefault(); changeZoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+let wheelTimer = null;
+vp.addEventListener('wheel', e => {
+  e.preventDefault();
+  clearTimeout(wheelTimer);
+  wheelTimer = setTimeout(() => smoothStepZoom(e.deltaY < 0 ? 1 : -1), 40);
+}, { passive: false });
 window.addEventListener('resize', renderMap);
 
 async function refreshRadar() {
@@ -254,7 +293,7 @@ async function refreshRadar() {
     document.getElementById('feed-list').innerHTML = feed.map(item =>
       `<div class="feed-item ${item.kind}"><b>[${item.time}]</b> ${item.text}</div>`
     ).join('');
-    renderMap();
+    if (!mode) renderMap();
   } catch (e) { console.error(e); }
 }
 
