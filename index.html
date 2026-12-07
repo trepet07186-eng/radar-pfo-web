@@ -13,7 +13,7 @@
   #viewport { position:relative; width:100%; height:100%; overflow:hidden; cursor:grab; background:#0d1013; touch-action:none; }
   #viewport:active { cursor:grabbing; }
   #map-stage { position:absolute; top:0; left:0; width:100%; height:100%; transform-origin:0 0; will-change:transform; }
-  #tiles, #vectors, #markers { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
+  #tiles { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:1; } #vectors { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:15; } #markers { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:20; } .mk { pointer-events:auto; } .vec-anim { animation: vdash 1.2s linear infinite; } @keyframes vdash { to { stroke-dashoffset: -22; } }
   #markers { pointer-events:auto; }
   .tile-img { position:absolute; width:256px; height:256px; filter:invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%); }
 
@@ -26,14 +26,14 @@
 
   .mk { position:absolute; transform:translate(-50%, -50%); cursor:pointer; }
   .mk-green { width:12px; height:12px; background:#00ff00; border:2px solid #fff; border-radius:50%; box-shadow:0 0 10px #00ff00; animation:pulse 1.5s infinite; }
-  .mk-orange { width:12px; height:12px; background:#ff8c00; border:2px solid #fff; border-radius:50%; box-shadow:0 0 10px #ff8c00; }
+  .mk-orange { width:12px; height:12px; background:#ff8c00; border:2px solid #fff; border-radius:50%; box-shadow:0 0 10px #ff8c00; animation:pulse 1.8s infinite; }
   .mk-faded { width:10px; height:10px; background:#7fd67f; border:1.5px solid #fff; border-radius:50%; opacity:0.55; }
   .mk-ext { width:12px; height:12px; background:#00bfff; border:2px solid #fff; border-radius:50%; box-shadow:0 0 12px #00bfff; animation:pulse 1.4s infinite; }
   .mk-ext-lbl { position:absolute; left:14px; top:-6px; color:#00bfff; font-size:11px; font-weight:bold; text-shadow:0 0 4px #000; white-space:nowrap; pointer-events:none; }
-  .mk-box { width:36px; height:36px; border:1px dashed #00ff00; border-radius:2px; box-sizing:border-box; }
+  .mk-box { width:36px; height:36px; border:1px dashed #00ff00; border-radius:2px; box-sizing:border-box; animation:boxPulse 1.6s ease-in-out infinite; } @keyframes boxPulse { 0%,100% { opacity:1; box-shadow:0 0 4px rgba(0,255,0,0.4); } 50% { opacity:0.45; box-shadow:0 0 12px rgba(0,255,0,0.95); } }
   .mk-box.missile { border-color:#ff1e1e; box-shadow:0 0 8px rgba(255,30,30,0.6); }
   .mk-box.medium { border-color:#ff9900; }
-  .mk-box.faded { border-color:rgba(145,238,145,0.45); }
+  .mk-box.faded { border-color:rgba(145,238,145,0.45); animation:none; }
   @keyframes pulse { 0%,100% { transform:translate(-50%,-50%) scale(1); } 50% { transform:translate(-50%,-50%) scale(1.35); } }
 
   .popup-card { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:2000; width:min(90vw, 340px); max-height:60vh; overflow-y:auto; background:rgba(18,22,26,0.98); border:1.5px solid #ffd23f; border-radius:8px; padding:12px; font-size:12px; line-height:1.45; box-shadow:0 0 25px rgba(0,0,0,0.9); display:none; user-select:text; }
@@ -166,7 +166,7 @@ function renderMap() {
     const a = latLonToScreen(v.from_lat, v.from_lon), b = latLonToScreen(endGeo.lat, endGeo.lon);
     const line = document.createElementNS('http://w3.org', 'line');
     line.setAttribute('x1', a.x); line.setAttribute('y1', a.y); line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
-    line.setAttribute('stroke', v.color || '#ffd23f'); line.setAttribute('stroke-width', '2.2'); line.setAttribute('stroke-dasharray', '6 5');
+    line.setAttribute('stroke', v.color || '#ffd23f'); line.setAttribute('stroke-width', '2.2'); line.setAttribute('stroke-dasharray', '6 5'); line.setAttribute('class', 'vec-anim');
     svg.appendChild(line);
   });
 
@@ -210,7 +210,7 @@ function renderMap() {
 
       const l2 = document.createElementNS('http://w3.org', 'line');
       l2.setAttribute('x1', pc.x); l2.setAttribute('y1', pc.y); l2.setAttribute('x2', pf.x); l2.setAttribute('y2', pf.y);
-      l2.setAttribute('stroke', '#00bfff'); l2.setAttribute('stroke-width', '2'); l2.setAttribute('stroke-dasharray', '6 5');
+      l2.setAttribute('stroke', '#00bfff'); l2.setAttribute('stroke-width', '2'); l2.setAttribute('stroke-dasharray', '6 5'); l2.setAttribute('class', 'vec-anim');
       svg.appendChild(l2);
 
       const el = document.createElement('div');
