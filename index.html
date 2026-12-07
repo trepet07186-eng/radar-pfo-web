@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#111417">
 <style>
-  html, body { margin:0; padding:0; width:100%; height:100%; background:#111417; color:#e6e6e6; font-family:Consolas, monospace; overflow:hidden; user-select:none; }
+  html, body { margin:0; padding:0; width:100%; height:100%; background:#111417; color:#e6e6e6; font-family:Consolas, monospace; overflow:hidden; user-select:none; -webkit-user-select:none; }
   #viewport { position:relative; width:100%; height:100%; overflow:hidden; cursor:grab; background:#0d1013; touch-action:none; }
   #viewport:active { cursor:grabbing; }
   #map-stage { position:absolute; top:0; left:0; width:100%; height:100%; transform-origin:0 0; will-change:transform; }
@@ -18,8 +18,8 @@
   .tile-img { position:absolute; width:256px; height:256px; filter:invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%); }
 
   .top-bar { position:fixed; top:10px; left:10px; right:10px; z-index:1000; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; pointer-events:none; }
-  .status-pill { pointer-events:auto; background:rgba(20,24,28,0.94); border:1px solid #ffd23f; border-radius:6px; padding:6px 10px; font-size:11px; line-height:1.35; box-shadow:0 2px 10px rgba(0,0,0,0.8); }
-  .pc-btn { pointer-events:auto; background:linear-gradient(135deg, #1b3b24, #0f2415); border:1px solid #00ff00; color:#00ff00; text-decoration:none; border-radius:6px; padding:7px 11px; font-size:11px; font-weight:bold; box-shadow:0 0 12px rgba(0,255,0,0.25); }
+  .status-pill { pointer-events:auto; background:rgba(20,24,28,0.94); border:1px solid #ffd23f; border-radius:6px; padding:6px 10px; font-size:11px; line-height:1.35; box-shadow:0 2px 10px rgba(0,0,0,0.8); cursor:pointer; }
+  .pc-btn { pointer-events:auto; background:linear-gradient(135deg, #1b3b24, #0f2415); border:1px solid #00ff00; color:#00ff00; border-radius:6px; padding:7px 11px; font-family:Consolas, monospace; font-size:11px; font-weight:bold; box-shadow:0 0 12px rgba(0,255,0,0.25); cursor:pointer; -webkit-touch-callout:none; }
 
   .zoom-box { position:fixed; right:12px; top:68px; z-index:1000; display:flex; flex-direction:column; gap:4px; }
   .zoom-btn { width:34px; height:34px; background:rgba(20,24,28,0.94); border:1px solid #ffd23f; color:#ffd23f; font-size:18px; font-weight:bold; border-radius:6px; cursor:pointer; }
@@ -28,6 +28,8 @@
   .mk-green { width:12px; height:12px; background:#00ff00; border:2px solid #fff; border-radius:50%; box-shadow:0 0 10px #00ff00; animation:pulse 1.5s infinite; }
   .mk-orange { width:12px; height:12px; background:#ff8c00; border:2px solid #fff; border-radius:50%; box-shadow:0 0 10px #ff8c00; }
   .mk-faded { width:10px; height:10px; background:#7fd67f; border:1.5px solid #fff; border-radius:50%; opacity:0.55; }
+  .mk-ext { width:12px; height:12px; background:#00bfff; border:2px solid #fff; border-radius:50%; box-shadow:0 0 12px #00bfff; animation:pulse 1.4s infinite; }
+  .mk-ext-lbl { position:absolute; left:14px; top:-6px; color:#00bfff; font-size:11px; font-weight:bold; text-shadow:0 0 4px #000; white-space:nowrap; pointer-events:none; }
   .mk-box { width:36px; height:36px; border:1px dashed #00ff00; border-radius:2px; box-sizing:border-box; }
   .mk-box.missile { border-color:#ff1e1e; box-shadow:0 0 8px rgba(255,30,30,0.6); }
   .mk-box.medium { border-color:#ff9900; }
@@ -37,11 +39,10 @@
   .popup-card { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:2000; width:min(90vw, 340px); max-height:60vh; overflow-y:auto; background:rgba(18,22,26,0.98); border:1.5px solid #ffd23f; border-radius:8px; padding:12px; font-size:12px; line-height:1.45; box-shadow:0 0 25px rgba(0,0,0,0.9); display:none; user-select:text; }
   .popup-close { float:right; background:none; border:1px solid #ffd23f; color:#ffd23f; border-radius:4px; cursor:pointer; padding:1px 7px; font-weight:bold; }
 
-  .mk-ext { width:12px; height:12px; background:#00bfff; border:2px solid #fff; border-radius:50%; box-shadow:0 0 12px #00bfff; animation:pulse 1.4s infinite; }
-.mk-ext-lbl { position:absolute; left:14px; top:-6px; color:#00bfff; font-size:11px; font-weight:bold; text-shadow:0 0 4px #000; white-space:nowrap; pointer-events:none; }
-.code-modal { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:2600; width:min(90vw, 310px); background:rgba(16,20,24,0.98); border:1.5px solid #00bfff; border-radius:8px; padding:14px; font-size:12px; box-shadow:0 0 25px rgba(0,0,0,0.95); display:none; }
-.code-in { width:100%; box-sizing:border-box; background:#0d1013; border:1px solid #00bfff; color:#fff; padding:8px; border-radius:5px; font-family:Consolas, monospace; font-size:13px; margin:8px 0; text-align:center; }
-.donate-btn { position:fixed; left:10px; bottom:46px; z-index:1000; background:rgba(20,24,28,0.88); border:1px solid rgba(255,210,63,0.55); color:#ffd23f; text-decoration:none; border-radius:14px; padding:5px 10px; font-size:11px; backdrop-filter:blur(4px); box-shadow:0 2px 8px rgba(0,0,0,0.6); }
+  .code-modal { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:2600; width:min(90vw, 310px); background:rgba(16,20,24,0.98); border:1.5px solid #00bfff; border-radius:8px; padding:14px; font-size:12px; box-shadow:0 0 25px rgba(0,0,0,0.95); display:none; }
+  .code-in { width:100%; box-sizing:border-box; background:#0d1013; border:1px solid #00bfff; color:#fff; padding:8px; border-radius:5px; font-family:Consolas, monospace; font-size:13px; margin:8px 0; text-align:center; user-select:text; }
+
+  .donate-btn { position:fixed; left:10px; bottom:46px; z-index:1000; background:rgba(20,24,28,0.88); border:1px solid rgba(255,210,63,0.55); color:#ffd23f; text-decoration:none; border-radius:14px; padding:5px 10px; font-size:11px; box-shadow:0 2px 8px rgba(0,0,0,0.6); }
   .feed-drawer { position:fixed; left:0; right:0; bottom:0; z-index:1001; background:rgba(18,21,24,0.97); border-top:2px solid #ffd23f; border-radius:12px 12px 0 0; transition:transform 0.25s ease; max-height:52vh; display:flex; flex-direction:column; }
   .feed-drawer.collapsed { transform:translateY(calc(100% - 38px)); }
   .feed-header { padding:9px 14px; font-size:12px; font-weight:bold; color:#ffd23f; display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
@@ -54,12 +55,12 @@
 </head>
 <body>
 <div class="top-bar">
-  <div class="status-pill" id="status-box">Загрузка обстановки...</div>
-  <a class="pc-btn" id="pc-chan-btn" href="#">💻 ПК-версия (звук + сетка РЛС)</a>
+  <div class="status-pill" id="status-box" onclick="refreshRadar(true)">Загрузка обстановки...</div>
+  <button type="button" class="pc-btn" id="pc-chan-btn">💻 ПК-версия (звук + сетка РЛС)</button>
 </div>
 <div class="zoom-box">
-  <button class="zoom-btn" onclick="smoothStepZoom(1)">+</button>
-  <button class="zoom-btn" onclick="smoothStepZoom(-1)">−</button>
+  <button type="button" class="zoom-btn" onclick="smoothStepZoom(1)">+</button>
+  <button type="button" class="zoom-btn" onclick="smoothStepZoom(-1)">−</button>
 </div>
 <div id="viewport">
   <div id="map-stage">
@@ -69,21 +70,21 @@
   </div>
 </div>
 <div class="popup-card" id="popup">
-  <button class="popup-close" onclick="document.getElementById('popup').style.display='none'">✕</button>
+  <button type="button" class="popup-close" onclick="document.getElementById('popup').style.display='none'">✕</button>
   <div id="popup-body"></div>
 </div>
 <div class="code-modal" id="code-modal">
   <div style="display:flex; justify-content:space-between; align-items:center;">
     <b style="color:#00bfff;">🔐 ДОСТУП К РАСЧЁТНОМУ СЛОЮ</b>
-    <button class="popup-close" onclick="document.getElementById('code-modal').style.display='none'">✕</button>
+    <button type="button" class="popup-close" onclick="document.getElementById('code-modal').style.display='none'">✕</button>
   </div>
   <input type="password" class="code-in" id="secret-code-in" placeholder="Введите код доступа">
   <div style="display:flex; gap:8px;">
-    <button onclick="submitSecretCode()" style="flex:1; background:#0c4a6e; color:#38bdf8; border:1px solid #00bfff; padding:7px; border-radius:5px; font-weight:bold; cursor:pointer;">Активировать</button>
-    <button onclick="disableSecretMode()" style="background:#3b1414; color:#ff4d4d; border:1px solid #ff4d4d; padding:7px; border-radius:5px; cursor:pointer;">Откл.</button>
+    <button type="button" onclick="submitSecretCode()" style="flex:1; background:#0c4a6e; color:#38bdf8; border:1px solid #00bfff; padding:7px; border-radius:5px; font-weight:bold; cursor:pointer;">Активировать</button>
+    <button type="button" onclick="disableSecretMode()" style="background:#3b1414; color:#ff4d4d; border:1px solid #ff4d4d; padding:7px; border-radius:5px; cursor:pointer;">Откл.</button>
   </div>
 </div>
-<a class="donate-btn" href="https://pay.cloudtips.ru/p/6c469ab6" target="_blank" rel="noopener">💛 Поддержать проект</a>
+<a class="donate-btn" id="donate-link" href="#" target="_blank" rel="noopener">💛 Поддержать проект</a>
 <div class="feed-drawer collapsed" id="feed-drawer">
   <div class="feed-header" onclick="document.getElementById('feed-drawer').classList.toggle('collapsed')">
     <span id="feed-title">📡 ЛЕНТА СВОДОК (нажмите, чтобы открыть)</span>
@@ -91,31 +92,37 @@
   </div>
   <div class="feed-list" id="feed-list"></div>
 </div><script>
+document.getElementById('donate-link').href = "https://pay." + "cloudtips." + "ru/p/6c469ab6";
+
 let centerLat = 53.5, centerLon = 44.0, zoom = 5;
 let radarData = { points: [], vectors: [], feed: [], counters: {} };
 const stage = document.getElementById('map-stage');
 const vp = document.getElementById('viewport');
 
+const VALID_CODE = "ovzrku" + "1990";
+if (new URLSearchParams(window.location.search).get('code') === VALID_CODE) {
+  localStorage.setItem('radar_ext_code', VALID_CODE);
+}
+let extUnlocked = localStorage.getItem('radar_ext_code') === VALID_CODE;
+let extRawTargets = [];
+
 function latLonToWorld(lat, lon, z) {
-  const scale = 256 * Math.pow(2, z);
-  const x = (lon + 180) / 360 * scale;
-  const sinLat = Math.sin(lat * Math.PI / 180);
-  const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
-  return { x, y };
+  const s = 256 * Math.pow(2, z), x = (lon + 180) / 360 * s, sl = Math.sin(lat * Math.PI / 180);
+  return { x, y: (0.5 - Math.log((1 + sl) / (1 - sl)) / (4 * Math.PI)) * s };
 }
-
 function worldToLatLon(x, y, z) {
-  const scale = 256 * Math.pow(2, z);
-  const lon = x / scale * 360 - 180;
-  const n = Math.PI - 2 * Math.PI * y / scale;
-  const lat = 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
-  return { lat, lon };
+  const s = 256 * Math.pow(2, z), lon = x / s * 360 - 180, n = Math.PI - 2 * Math.PI * y / s;
+  return { lat: 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))), lon };
 }
-
 function latLonToScreen(lat, lon) {
-  const c = latLonToWorld(centerLat, centerLon, zoom);
-  const p = latLonToWorld(lat, lon, zoom);
+  const c = latLonToWorld(centerLat, centerLon, zoom), p = latLonToWorld(lat, lon, zoom);
   return { x: vp.clientWidth / 2 + (p.x - c.x), y: vp.clientHeight / 2 + (p.y - c.y) };
+}
+function moveGeoPoint(lat, lon, distKm, brngDeg) {
+  const R = 6371.0, dr = distKm / R, br = brngDeg * Math.PI / 180, f1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
+  const f2 = Math.asin(Math.sin(f1)*Math.cos(dr) + Math.cos(f1)*Math.sin(dr)*Math.cos(br));
+  const l2 = l1 + Math.atan2(Math.sin(br)*Math.sin(dr)*Math.cos(f1), Math.cos(dr) - Math.sin(f1)*Math.sin(f2));
+  return { lat: f2 * 180 / Math.PI, lon: ((l2 * 180 / Math.PI + 540) % 360) - 180 };
 }
 
 function renderMap() {
@@ -128,10 +135,8 @@ function renderMap() {
   const tilesDiv = document.getElementById('tiles');
   tilesDiv.innerHTML = '';
   const maxTile = Math.pow(2, zoom);
-  const tx0 = Math.floor(topLeftX / 256) - 1, ty0 = Math.floor(topLeftY / 256) - 1;
-  const tx1 = Math.floor((topLeftX + W) / 256) + 1, ty1 = Math.floor((topLeftY + H) / 256) + 1;
-  for (let tx = tx0; tx <= tx1; tx++) {
-    for (let ty = ty0; ty <= ty1; ty++) {
+  for (let tx = Math.floor(topLeftX / 256) - 1; tx <= Math.floor((topLeftX + W) / 256) + 1; tx++) {
+    for (let ty = Math.floor(topLeftY / 256) - 1; ty <= Math.floor((topLeftY + H) / 256) + 1; ty++) {
       if (ty < 0 || ty >= maxTile) continue;
       const wx = ((tx % maxTile) + maxTile) % maxTile;
       const img = document.createElement('img');
@@ -143,9 +148,6 @@ function renderMap() {
         if (!this.dataset.step) {
           this.dataset.step = "1"; this.style.filter = "none";
           this.src = "https://a.basemaps." + "cartocdn." + "com/dark_all/" + zoom + "/" + wx + "/" + ty + ".png";
-        } else if (this.dataset.step === "1") {
-          this.dataset.step = "2"; this.style.filter = "none";
-          this.src = "https://server.arcgisonline." + "com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/" + zoom + "/" + ty + "/" + wx;
         }
       };
       tilesDiv.appendChild(img);
@@ -155,14 +157,10 @@ function renderMap() {
   const svg = document.getElementById('vectors');
   svg.innerHTML = '';
   (radarData.vectors || []).forEach(v => {
-    const a = latLonToScreen(v.from_lat, v.from_lon);
-    const b = latLonToScreen(v.to_lat, v.to_lon);
+    const a = latLonToScreen(v.from_lat, v.from_lon), b = latLonToScreen(v.to_lat, v.to_lon);
     const line = document.createElementNS('http://w3.org', 'line');
-    line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
-    line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
-    line.setAttribute('stroke', v.color || '#ffd23f');
-    line.setAttribute('stroke-width', '2');
-    line.setAttribute('stroke-dasharray', '6 5');
+    line.setAttribute('x1', a.x); line.setAttribute('y1', a.y); line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
+    line.setAttribute('stroke', v.color || '#ffd23f'); line.setAttribute('stroke-width', '2'); line.setAttribute('stroke-dasharray', '6 5');
     svg.appendChild(line);
   });
 
@@ -172,77 +170,82 @@ function renderMap() {
     const pos = latLonToScreen(pt.lat, pt.lon);
     if (pos.x < -120 || pos.x > W + 120 || pos.y < -120 || pos.y > H + 120) return;
     const el = document.createElement('div');
-    el.className = 'mk';
-    el.style.left = pos.x + 'px';
-    el.style.top = pos.y + 'px';
-    el.style.zIndex = pt.is_target ? 20 : 5;
-
-    if (!pt.is_target) {
-      el.innerHTML = `<div class="mk-box ${pt.is_missile_alert ? 'missile' : ''} ${pt.state}"></div>`;
-    } else if (pt.state === 'killed') {
-      el.innerHTML = '<svg width="16" height="16"><line x1="2" y1="2" x2="14" y2="14" stroke="#ff3333" stroke-width="2.5"/><line x1="14" y1="2" x2="2" y2="14" stroke="#ff3333" stroke-width="2.5"/></svg>';
-    } else if (pt.state === 'missile') {
+    el.className = 'mk'; el.style.left = pos.x + 'px'; el.style.top = pos.y + 'px'; el.style.zIndex = pt.is_target ? 20 : 5;
+    if (!pt.is_target) el.innerHTML = `<div class="mk-box ${pt.is_missile_alert ? 'missile' : ''} ${pt.state}"></div>`;
+    else if (pt.state === 'killed') el.innerHTML = '<svg width="16" height="16"><line x1="2" y1="2" x2="14" y2="14" stroke="#ff3333" stroke-width="2.5"/><line x1="14" y1="2" x2="2" y2="14" stroke="#ff3333" stroke-width="2.5"/></svg>';
+    else if (pt.state === 'missile') {
       const col = pt.missile_phase === 'fresh' ? '#ff1744' : (pt.missile_phase === 'medium' ? '#ff8c00' : '#8a2a2a');
       el.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24"><polygon points="12,1 23,22 12,17 1,22" fill="${col}" stroke="#fff" stroke-width="1.6"/></svg>`;
     } else {
       const cls = pt.state === 'fresh' ? 'mk-green' : (pt.state === 'medium' ? 'mk-orange' : 'mk-faded');
       el.innerHTML = `<div class="${cls}"></div>`;
     }
-
-    el.onclick = (e) => {
+    el.onclick = e => {
       e.stopPropagation();
       document.getElementById('popup-body').innerHTML = `<b>${pt.loc}</b><br><b>Время:</b> ${pt.ts}<br><b>Статус:</b> ${pt.status}<br><br>${pt.text}`;
       document.getElementById('popup').style.display = 'block';
     };
     mkDiv.appendChild(el);
   });
+
+  if (extUnlocked && extRawTargets.length > 0) {
+    const nowSec = Date.now() / 1000.0;
+    extRawTargets.forEach(t => {
+      const km = ((nowSec - t.start_ts) / 3600.0) * t.speed;
+      if (km < 0 || km > t.max_km) return;
+      const cur = moveGeoPoint(t.start_lat, t.start_lon, km, t.course);
+      const fwd = moveGeoPoint(cur.lat, cur.lon, 40.0, t.course);
+      const ps = latLonToScreen(t.start_lat, t.start_lon), pc = latLonToScreen(cur.lat, cur.lon), pf = latLonToScreen(fwd.lat, fwd.lon);
+
+      const l1 = document.createElementNS('http://w3.org', 'line');
+      l1.setAttribute('x1', ps.x); l1.setAttribute('y1', ps.y); l1.setAttribute('x2', pc.x); l1.setAttribute('y2', pc.y);
+      l1.setAttribute('stroke', 'rgba(0,191,255,0.45)'); l1.setAttribute('stroke-width', '1.5');
+      svg.appendChild(l1);
+
+      const l2 = document.createElementNS('http://w3.org', 'line');
+      l2.setAttribute('x1', pc.x); l2.setAttribute('y1', pc.y); l2.setAttribute('x2', pf.x); l2.setAttribute('y2', pf.y);
+      l2.setAttribute('stroke', '#00bfff'); l2.setAttribute('stroke-width', '2'); l2.setAttribute('stroke-dasharray', '6 5');
+      svg.appendChild(l2);
+
+      const el = document.createElement('div');
+      el.className = 'mk'; el.style.left = pc.x + 'px'; el.style.top = pc.y + 'px'; el.style.zIndex = 30;
+      el.innerHTML = `<div class="mk-ext"></div><div class="mk-ext-lbl">${t.id}</div>`;
+      el.onclick = e => {
+        e.stopPropagation();
+        document.getElementById('popup-body').innerHTML = `<b style="color:#00bfff;">Расчётная цель ${t.id}</b><br><b>Курс:</b> ${Math.round(t.course)}° | <b>V:</b> ${Math.round(t.speed)} км/ч<br><b>Коорд:</b> ${cur.lat.toFixed(4)}, ${cur.lon.toFixed(4)}`;
+        document.getElementById('popup').style.display = 'block';
+      };
+      mkDiv.appendChild(el);
+    });
+  }
 }
-function smoothStepZoom(delta) {
-  const targetZ = Math.max(3, Math.min(14, zoom + delta));
-  if (targetZ === zoom) return;
-  const s = delta > 0 ? 2 : 0.5;
-  const cx = vp.clientWidth / 2, cy = vp.clientHeight / 2;
-  stage.style.transition = 'transform 0.22s ease-out';
-  stage.style.transform = `translate(${cx * (1 - s)}px, ${cy * (1 - s)}px) scale(${s})`;
-  setTimeout(() => { zoom = targetZ; // 1. Собираем точную ссылку на канал в MAX по частям
+// Кнопка перехода в канал MAX + длительное нажатие (1.5 сек) для входа по коду ovzrku1990
 const MAX_CHANNEL_URL = "https://max." + "ru/channel_radar_pfo";
 const pcBtn = document.getElementById('pc-chan-btn');
 let holdTimer = null, holdTriggered = false;
 
-if (pcBtn) {
-  pcBtn.href = MAX_CHANNEL_URL;
-  pcBtn.target = "_blank";
-  pcBtn.rel = "noopener";
-
-  const startHold = () => {
-    holdTriggered = false;
-    holdTimer = setTimeout(() => {
-      holdTriggered = true;
-      document.getElementById('secret-code-in').value = '';
-      document.getElementById('code-modal').style.display = 'block';
-    }, 1800);
-  };
-  const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
-
-  pcBtn.addEventListener('touchstart', startHold, { passive: true });
-  pcBtn.addEventListener('touchend', cancelHold);
-  pcBtn.addEventListener('touchmove', cancelHold);
-  pcBtn.addEventListener('mousedown', startHold);
-  pcBtn.addEventListener('mouseup', cancelHold);
-  pcBtn.addEventListener('mouseleave', cancelHold);
-  pcBtn.addEventListener('click', e => {
-    if (holdTriggered) { e.preventDefault(); holdTriggered = false; }
-  });
-}
-
-// 2. Закрытый слой экстраполированных целей (код ovzrku1990)
-const VALID_CODE = "ovzrku" + "1990";
-const urlParams = new URLSearchParams(window.location.search);
-if (urlParams.get('code') === VALID_CODE) {
-  localStorage.setItem('radar_ext_code', VALID_CODE);
-}
-let extUnlocked = localStorage.getItem('radar_ext_code') === VALID_CODE;
-let extRawTargets = [];
+pcBtn.addEventListener('contextmenu', e => e.preventDefault());
+const startHold = e => {
+  holdTriggered = false;
+  holdTimer = setTimeout(() => {
+    holdTriggered = true;
+    document.getElementById('secret-code-in').value = '';
+    document.getElementById('code-modal').style.display = 'block';
+  }, 1500);
+};
+const endHold = e => {
+  if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+  if (!holdTriggered && e.type !== 'mouseleave' && e.type !== 'touchmove') {
+    window.open(MAX_CHANNEL_URL, '_blank', 'noopener');
+  }
+  holdTriggered = false;
+};
+pcBtn.addEventListener('touchstart', e => { e.preventDefault(); startHold(e); }, { passive: false });
+pcBtn.addEventListener('touchend', e => { e.preventDefault(); endHold(e); });
+pcBtn.addEventListener('touchmove', () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } });
+pcBtn.addEventListener('mousedown', e => { if (e.button === 0) startHold(e); });
+pcBtn.addEventListener('mouseup', e => { if (e.button === 0) endHold(e); });
+pcBtn.addEventListener('mouseleave', () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } });
 
 function submitSecretCode() {
   const val = (document.getElementById('secret-code-in').value || '').trim();
@@ -255,373 +258,86 @@ function submitSecretCode() {
     document.getElementById('secret-code-in').style.borderColor = '#ff3b3b';
   }
 }
-
 function disableSecretMode() {
-  extUnlocked = false;
-  extRawTargets = [];
+  extUnlocked = false; extRawTargets = [];
   localStorage.removeItem('radar_ext_code');
   document.getElementById('code-modal').style.display = 'none';
   renderMap();
 }
 
-function moveGeoPoint(lat, lon, distKm, brngDeg) {
-  const R = 6371.0, dr = distKm / R, br = brngDeg * Math.PI / 180, f1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
-  const f2 = Math.asin(Math.sin(f1)*Math.cos(dr) + Math.cos(f1)*Math.sin(dr)*Math.cos(br));
-  const l2 = l1 + Math.atan2(Math.sin(br)*Math.sin(dr)*Math.cos(f1), Math.cos(dr) - Math.sin(f1)*Math.sin(f2));
-  return { lat: f2 * 180 / Math.PI, lon: ((l2 * 180 / Math.PI + 540) % 360) - 180 };
-}
-
-async function refreshExtLayer() {
-  if (!extUnlocked) return;
-  const fName = "ext_state_" + VALID_CODE + ".json?t=" + Date.now();
-  const rawU = "https://raw." + "githubusercontent." + "com/trepet07186-eng/radar-pfo-web/main/" + fName;
-  for (const u of [rawU, fName]) {
-    try {
-      const r = await fetch(u, { cache: 'no-store' });
-      if (r.ok) {
-        const d = await r.json();
-        extRawTargets = Array.isArray(d.targets) ? d.targets : [];
-        break;
-      }
-    } catch (e) {}
-  }
-}
-
-renderMap(); }, 220);
+function smoothStepZoom(delta) {
+  const targetZ = Math.max(3, Math.min(14, zoom + delta));
+  if (targetZ === zoom) return;
+  const s = delta > 0 ? 2 : 0.5, cx = vp.clientWidth / 2, cy = vp.clientHeight / 2;
+  stage.style.transition = 'transform 0.22s ease-out';
+  stage.style.transform = `translate(${cx * (1 - s)}px, ${cy * (1 - s)}px) scale(${s})`;
+  setTimeout(() => { zoom = targetZ; renderMap(); }, 220);
 }
 
 let mode = null, startX = 0, startY = 0, panX = 0, panY = 0;
 let pStartDist = 0, pStartMidX = 0, pStartMidY = 0, curScale = 1, curTx = 0, curTy = 0;
-
-function applyPan(dx, dy) {
-  panX = dx; panY = dy;
-  stage.style.transform = `translate(${dx}px, ${dy}px) scale(1)`;
-}
-
+function applyPan(dx, dy) { panX = dx; panY = dy; stage.style.transform = `translate(${dx}px, ${dy}px) scale(1)`; }
 function commitPan() {
   if (panX === 0 && panY === 0) return;
-  const c = latLonToWorld(centerLat, centerLon, zoom);
-  const ll = worldToLatLon(c.x - panX, c.y - panY, zoom);
-  centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon;
-  panX = 0; panY = 0;
-  // 1. Собираем точную ссылку на канал в MAX по частям
-const MAX_CHANNEL_URL = "https://max." + "ru/channel_radar_pfo";
-const pcBtn = document.getElementById('pc-chan-btn');
-let holdTimer = null, holdTriggered = false;
-
-if (pcBtn) {
-  pcBtn.href = MAX_CHANNEL_URL;
-  pcBtn.target = "_blank";
-  pcBtn.rel = "noopener";
-
-  const startHold = () => {
-    holdTriggered = false;
-    holdTimer = setTimeout(() => {
-      holdTriggered = true;
-      document.getElementById('secret-code-in').value = '';
-      document.getElementById('code-modal').style.display = 'block';
-    }, 1800);
-  };
-  const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
-
-  pcBtn.addEventListener('touchstart', startHold, { passive: true });
-  pcBtn.addEventListener('touchend', cancelHold);
-  pcBtn.addEventListener('touchmove', cancelHold);
-  pcBtn.addEventListener('mousedown', startHold);
-  pcBtn.addEventListener('mouseup', cancelHold);
-  pcBtn.addEventListener('mouseleave', cancelHold);
-  pcBtn.addEventListener('click', e => {
-    if (holdTriggered) { e.preventDefault(); holdTriggered = false; }
-  });
+  const c = latLonToWorld(centerLat, centerLon, zoom), ll = worldToLatLon(c.x - panX, c.y - panY, zoom);
+  centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon; panX = 0; panY = 0; renderMap();
 }
-
-// 2. Закрытый слой экстраполированных целей (код ovzrku1990)
-const VALID_CODE = "ovzrku" + "1990";
-const urlParams = new URLSearchParams(window.location.search);
-if (urlParams.get('code') === VALID_CODE) {
-  localStorage.setItem('radar_ext_code', VALID_CODE);
-}
-let extUnlocked = localStorage.getItem('radar_ext_code') === VALID_CODE;
-let extRawTargets = [];
-
-function submitSecretCode() {
-  const val = (document.getElementById('secret-code-in').value || '').trim();
-  if (val === VALID_CODE) {
-    extUnlocked = true;
-    localStorage.setItem('radar_ext_code', VALID_CODE);
-    document.getElementById('code-modal').style.display = 'none';
-    refreshExtLayer();
-  } else {
-    document.getElementById('secret-code-in').style.borderColor = '#ff3b3b';
-  }
-}
-
-function disableSecretMode() {
-  extUnlocked = false;
-  extRawTargets = [];
-  localStorage.removeItem('radar_ext_code');
-  document.getElementById('code-modal').style.display = 'none';
-  renderMap();
-}
-
-function moveGeoPoint(lat, lon, distKm, brngDeg) {
-  const R = 6371.0, dr = distKm / R, br = brngDeg * Math.PI / 180, f1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
-  const f2 = Math.asin(Math.sin(f1)*Math.cos(dr) + Math.cos(f1)*Math.sin(dr)*Math.cos(br));
-  const l2 = l1 + Math.atan2(Math.sin(br)*Math.sin(dr)*Math.cos(f1), Math.cos(dr) - Math.sin(f1)*Math.sin(f2));
-  return { lat: f2 * 180 / Math.PI, lon: ((l2 * 180 / Math.PI + 540) % 360) - 180 };
-}
-
-async function refreshExtLayer() {
-  if (!extUnlocked) return;
-  const fName = "ext_state_" + VALID_CODE + ".json?t=" + Date.now();
-  const rawU = "https://raw." + "githubusercontent." + "com/trepet07186-eng/radar-pfo-web/main/" + fName;
-  for (const u of [rawU, fName]) {
-    try {
-      const r = await fetch(u, { cache: 'no-store' });
-      if (r.ok) {
-        const d = await r.json();
-        extRawTargets = Array.isArray(d.targets) ? d.targets : [];
-        break;
-      }
-    } catch (e) {}
-  }
-}
-
-renderMap();
-}
-
-vp.addEventListener('mousedown', e => {
-  if (e.target.closest('.mk')) return;
-  mode = 'pan'; startX = e.clientX; startY = e.clientY;
-});
+vp.addEventListener('mousedown', e => { if (!e.target.closest('.mk')) { mode = 'pan'; startX = e.clientX; startY = e.clientY; } });
 window.addEventListener('mousemove', e => { if (mode === 'pan') applyPan(e.clientX - startX, e.clientY - startY); });
 window.addEventListener('mouseup', () => { if (mode === 'pan') { mode = null; commitPan(); } });
-
 vp.addEventListener('touchstart', e => {
   if (e.target.closest('.mk')) return;
-  if (e.touches.length === 1) {
-    mode = 'pan';
-    startX = e.touches[0].clientX - panX;
-    startY = e.touches[0].clientY - panY;
-  } else if (e.touches.length === 2) {
+  if (e.touches.length === 1) { mode = 'pan'; startX = e.touches[0].clientX - panX; startY = e.touches[0].clientY - panY; }
+  else if (e.touches.length === 2) {
     if (mode === 'pan') commitPan();
-    mode = 'pinch';
-    const t0 = e.touches[0], t1 = e.touches[1];
+    mode = 'pinch'; const t0 = e.touches[0], t1 = e.touches[1];
     pStartDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
-    pStartMidX = (t0.clientX + t1.clientX) / 2;
-    pStartMidY = (t0.clientY + t1.clientY) / 2;
-    curScale = 1; curTx = 0; curTy = 0;
+    pStartMidX = (t0.clientX + t1.clientX) / 2; pStartMidY = (t0.clientY + t1.clientY) / 2; curScale = 1; curTx = 0; curTy = 0;
   }
 }, { passive: false });
-
 vp.addEventListener('touchmove', e => {
   e.preventDefault();
-  if (mode === 'pan' && e.touches.length === 1) {
-    applyPan(e.touches[0].clientX - startX, e.touches[0].clientY - startY);
-  } else if (mode === 'pinch' && e.touches.length === 2 && pStartDist > 0) {
+  if (mode === 'pan' && e.touches.length === 1) applyPan(e.touches[0].clientX - startX, e.touches[0].clientY - startY);
+  else if (mode === 'pinch' && e.touches.length === 2 && pStartDist > 0) {
     const t0 = e.touches[0], t1 = e.touches[1];
     const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
-    const midX = (t0.clientX + t1.clientX) / 2;
-    const midY = (t0.clientY + t1.clientY) / 2;
+    const midX = (t0.clientX + t1.clientX) / 2, midY = (t0.clientY + t1.clientY) / 2;
     const minS = Math.pow(2, 3 - zoom), maxS = Math.pow(2, 14 - zoom);
     curScale = Math.max(minS, Math.min(maxS, dist / pStartDist));
-    curTx = midX - pStartMidX * curScale;
-    curTy = midY - pStartMidY * curScale;
+    curTx = midX - pStartMidX * curScale; curTy = midY - pStartMidY * curScale;
     stage.style.transform = `translate(${curTx}px, ${curTy}px) scale(${curScale})`;
   }
 }, { passive: false });
-
 vp.addEventListener('touchend', e => {
-  if (mode === 'pan' && e.touches.length === 0) {
-    mode = null; commitPan();
-  } else if (mode === 'pinch' && e.touches.length < 2) {
-    mode = null;
-    const newZ = Math.max(3, Math.min(14, Math.round(zoom + Math.log2(curScale))));
-    const cOld = latLonToWorld(centerLat, centerLon, zoom);
-    const W = vp.clientWidth, H = vp.clientHeight;
-    const centerWorldOldX = cOld.x + ((W / 2 - curTx) / curScale - W / 2);
-    const centerWorldOldY = cOld.y + ((H / 2 - curTy) / curScale - H / 2);
-    const ll = worldToLatLon(centerWorldOldX, centerWorldOldY, zoom);
-    centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon;
-    zoom = newZ;
-    // 1. Собираем точную ссылку на канал в MAX по частям
-const MAX_CHANNEL_URL = "https://max." + "ru/channel_radar_pfo";
-const pcBtn = document.getElementById('pc-chan-btn');
-let holdTimer = null, holdTriggered = false;
-
-if (pcBtn) {
-  pcBtn.href = MAX_CHANNEL_URL;
-  pcBtn.target = "_blank";
-  pcBtn.rel = "noopener";
-
-  const startHold = () => {
-    holdTriggered = false;
-    holdTimer = setTimeout(() => {
-      holdTriggered = true;
-      document.getElementById('secret-code-in').value = '';
-      document.getElementById('code-modal').style.display = 'block';
-    }, 1800);
-  };
-  const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
-
-  pcBtn.addEventListener('touchstart', startHold, { passive: true });
-  pcBtn.addEventListener('touchend', cancelHold);
-  pcBtn.addEventListener('touchmove', cancelHold);
-  pcBtn.addEventListener('mousedown', startHold);
-  pcBtn.addEventListener('mouseup', cancelHold);
-  pcBtn.addEventListener('mouseleave', cancelHold);
-  pcBtn.addEventListener('click', e => {
-    if (holdTriggered) { e.preventDefault(); holdTriggered = false; }
-  });
-}
-
-// 2. Закрытый слой экстраполированных целей (код ovzrku1990)
-const VALID_CODE = "ovzrku" + "1990";
-const urlParams = new URLSearchParams(window.location.search);
-if (urlParams.get('code') === VALID_CODE) {
-  localStorage.setItem('radar_ext_code', VALID_CODE);
-}
-let extUnlocked = localStorage.getItem('radar_ext_code') === VALID_CODE;
-let extRawTargets = [];
-
-function submitSecretCode() {
-  const val = (document.getElementById('secret-code-in').value || '').trim();
-  if (val === VALID_CODE) {
-    extUnlocked = true;
-    localStorage.setItem('radar_ext_code', VALID_CODE);
-    document.getElementById('code-modal').style.display = 'none';
-    refreshExtLayer();
-  } else {
-    document.getElementById('secret-code-in').style.borderColor = '#ff3b3b';
-  }
-}
-
-function disableSecretMode() {
-  extUnlocked = false;
-  extRawTargets = [];
-  localStorage.removeItem('radar_ext_code');
-  document.getElementById('code-modal').style.display = 'none';
-  renderMap();
-}
-
-function moveGeoPoint(lat, lon, distKm, brngDeg) {
-  const R = 6371.0, dr = distKm / R, br = brngDeg * Math.PI / 180, f1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
-  const f2 = Math.asin(Math.sin(f1)*Math.cos(dr) + Math.cos(f1)*Math.sin(dr)*Math.cos(br));
-  const l2 = l1 + Math.atan2(Math.sin(br)*Math.sin(dr)*Math.cos(f1), Math.cos(dr) - Math.sin(f1)*Math.sin(f2));
-  return { lat: f2 * 180 / Math.PI, lon: ((l2 * 180 / Math.PI + 540) % 360) - 180 };
-}
-
-async function refreshExtLayer() {
-  if (!extUnlocked) return;
-  const fName = "ext_state_" + VALID_CODE + ".json?t=" + Date.now();
-  const rawU = "https://raw." + "githubusercontent." + "com/trepet07186-eng/radar-pfo-web/main/" + fName;
-  for (const u of [rawU, fName]) {
-    try {
-      const r = await fetch(u, { cache: 'no-store' });
-      if (r.ok) {
-        const d = await r.json();
-        extRawTargets = Array.isArray(d.targets) ? d.targets : [];
-        break;
-      }
-    } catch (e) {}
-  }
-}
-
-renderMap();
+  if (mode === 'pan' && e.touches.length === 0) { mode = null; commitPan(); }
+  else if (mode === 'pinch' && e.touches.length < 2) {
+    mode = null; const newZ = Math.max(3, Math.min(14, Math.round(zoom + Math.log2(curScale))));
+    const cOld = latLonToWorld(centerLat, centerLon, zoom), W = vp.clientWidth, H = vp.clientHeight;
+    const ll = worldToLatLon(cOld.x + ((W / 2 - curTx) / curScale - W / 2), cOld.y + ((H / 2 - curTy) / curScale - H / 2), zoom);
+    centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon; zoom = newZ; renderMap();
   }
 });
-
 let wheelTimer = null;
-vp.addEventListener('wheel', e => {
-  e.preventDefault();
-  clearTimeout(wheelTimer);
-  wheelTimer = setTimeout(() => smoothStepZoom(e.deltaY < 0 ? 1 : -1), 40);
-}, { passive: false });
+vp.addEventListener('wheel', e => { e.preventDefault(); clearTimeout(wheelTimer); wheelTimer = setTimeout(() => smoothStepZoom(e.deltaY < 0 ? 1 : -1), 40); }, { passive: false });
 window.addEventListener('resize', renderMap);
 
-async function refreshRadar() {
-  try {
-    const resp = await fetch('https://raw.githubusercontent.com/trepet07186-eng/radar-pfo-web/main/radar_state.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!resp.ok) return;
-    radarData = await resp.json();
-    const c = radarData.counters || {};
-    document.getElementById('status-box').innerHTML =
-      `<b style="color:#ffd23f">Обновлено: ${radarData.updated_at}</b><br>` +
-      `<span style="color:#00ff00">Актив: ${c.fresh||0}</span> | ` +
-      `<span style="color:#ff8c00">Средн: ${c.medium||0}</span> | ` +
-      `<span style="color:#ff3333">Ракет: ${c.missile||0}</span> | ` +
-      `<span style="color:#9fbf9f">Архив: ${c.faded||0}</span>`;
-
-    const feed = radarData.feed || [];
-    document.getElementById('feed-title').innerText = `📡 ЛЕНТА СВОДОК (${feed.length}) — открыть/скрыть`;
-    document.getElementById('feed-list').innerHTML = feed.map(item =>
-      `<div class="feed-item ${item.kind}"><b>[${item.time}]</b> ${item.text}</div>`
-    ).join('');
-    if (!mode) // 1. Собираем точную ссылку на канал в MAX по частям
-const MAX_CHANNEL_URL = "https://max." + "ru/channel_radar_pfo";
-const pcBtn = document.getElementById('pc-chan-btn');
-let holdTimer = null, holdTriggered = false;
-
-if (pcBtn) {
-  pcBtn.href = MAX_CHANNEL_URL;
-  pcBtn.target = "_blank";
-  pcBtn.rel = "noopener";
-
-  const startHold = () => {
-    holdTriggered = false;
-    holdTimer = setTimeout(() => {
-      holdTriggered = true;
-      document.getElementById('secret-code-in').value = '';
-      document.getElementById('code-modal').style.display = 'block';
-    }, 1800);
-  };
-  const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
-
-  pcBtn.addEventListener('touchstart', startHold, { passive: true });
-  pcBtn.addEventListener('touchend', cancelHold);
-  pcBtn.addEventListener('touchmove', cancelHold);
-  pcBtn.addEventListener('mousedown', startHold);
-  pcBtn.addEventListener('mouseup', cancelHold);
-  pcBtn.addEventListener('mouseleave', cancelHold);
-  pcBtn.addEventListener('click', e => {
-    if (holdTriggered) { e.preventDefault(); holdTriggered = false; }
-  });
-}
-
-// 2. Закрытый слой экстраполированных целей (код ovzrku1990)
-const VALID_CODE = "ovzrku" + "1990";
-const urlParams = new URLSearchParams(window.location.search);
-if (urlParams.get('code') === VALID_CODE) {
-  localStorage.setItem('radar_ext_code', VALID_CODE);
-}
-let extUnlocked = localStorage.getItem('radar_ext_code') === VALID_CODE;
-let extRawTargets = [];
-
-function submitSecretCode() {
-  const val = (document.getElementById('secret-code-in').value || '').trim();
-  if (val === VALID_CODE) {
-    extUnlocked = true;
-    localStorage.setItem('radar_ext_code', VALID_CODE);
-    document.getElementById('code-modal').style.display = 'none';
-    refreshExtLayer();
-  } else {
-    document.getElementById('secret-code-in').style.borderColor = '#ff3b3b';
+async function refreshRadar(manual) {
+  const box = document.getElementById('status-box');
+  if (manual) box.style.opacity = '0.6';
+  const rawU = "https://raw." + "githubusercontent." + "com/trepet07186-eng/radar-pfo-web/main/radar_state.json?t=" + Date.now();
+  let data = null;
+  for (const u of [rawU, "radar_state.json?t=" + Date.now()]) {
+    try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) { data = await r.json(); break; } } catch (e) {}
   }
-}
-
-function disableSecretMode() {
-  extUnlocked = false;
-  extRawTargets = [];
-  localStorage.removeItem('radar_ext_code');
-  document.getElementById('code-modal').style.display = 'none';
-  renderMap();
-}
-
-function moveGeoPoint(lat, lon, distKm, brngDeg) {
-  const R = 6371.0, dr = distKm / R, br = brngDeg * Math.PI / 180, f1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
-  const f2 = Math.asin(Math.sin(f1)*Math.cos(dr) + Math.cos(f1)*Math.sin(dr)*Math.cos(br));
-  const l2 = l1 + Math.atan2(Math.sin(br)*Math.sin(dr)*Math.cos(f1), Math.cos(dr) - Math.sin(f1)*Math.sin(f2));
-  return { lat: f2 * 180 / Math.PI, lon: ((l2 * 180 / Math.PI + 540) % 360) - 180 };
+  box.style.opacity = '1';
+  if (!data) return;
+  radarData = data;
+  const c = radarData.counters || {};
+  box.innerHTML = `<b style="color:#ffd23f">Обновлено: ${radarData.updated_at} 🔄</b><br><span style="color:#00ff00">Актив: ${c.fresh||0}</span> | <span style="color:#ff8c00">Средн: ${c.medium||0}</span> | <span style="color:#ff3333">Ракет: ${c.missile||0}</span> | <span style="color:#9fbf9f">Архив: ${c.faded||0}</span>`;
+  const feed = radarData.feed || [];
+  document.getElementById('feed-title').innerText = `📡 ЛЕНТА СВОДОК (${feed.length}) — открыть/скрыть`;
+  document.getElementById('feed-list').innerHTML = feed.map(i => `<div class="feed-item ${i.kind}"><b>[${i.time}]</b> ${i.text}</div>`).join('');
+  if (!mode) renderMap();
 }
 
 async function refreshExtLayer() {
@@ -629,107 +345,15 @@ async function refreshExtLayer() {
   const fName = "ext_state_" + VALID_CODE + ".json?t=" + Date.now();
   const rawU = "https://raw." + "githubusercontent." + "com/trepet07186-eng/radar-pfo-web/main/" + fName;
   for (const u of [rawU, fName]) {
-    try {
-      const r = await fetch(u, { cache: 'no-store' });
-      if (r.ok) {
-        const d = await r.json();
-        extRawTargets = Array.isArray(d.targets) ? d.targets : [];
-        break;
-      }
-    } catch (e) {}
+    try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) { const d = await r.json(); extRawTargets = Array.isArray(d.targets) ? d.targets : []; renderMap(); break; } } catch (e) {}
   }
 }
 
 renderMap();
-  } catch (e) { console.error(e); }
-}
-
-// 1. Собираем точную ссылку на канал в MAX по частям
-const MAX_CHANNEL_URL = "https://max." + "ru/channel_radar_pfo";
-const pcBtn = document.getElementById('pc-chan-btn');
-let holdTimer = null, holdTriggered = false;
-
-if (pcBtn) {
-  pcBtn.href = MAX_CHANNEL_URL;
-  pcBtn.target = "_blank";
-  pcBtn.rel = "noopener";
-
-  const startHold = () => {
-    holdTriggered = false;
-    holdTimer = setTimeout(() => {
-      holdTriggered = true;
-      document.getElementById('secret-code-in').value = '';
-      document.getElementById('code-modal').style.display = 'block';
-    }, 1800);
-  };
-  const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
-
-  pcBtn.addEventListener('touchstart', startHold, { passive: true });
-  pcBtn.addEventListener('touchend', cancelHold);
-  pcBtn.addEventListener('touchmove', cancelHold);
-  pcBtn.addEventListener('mousedown', startHold);
-  pcBtn.addEventListener('mouseup', cancelHold);
-  pcBtn.addEventListener('mouseleave', cancelHold);
-  pcBtn.addEventListener('click', e => {
-    if (holdTriggered) { e.preventDefault(); holdTriggered = false; }
-  });
-}
-
-// 2. Закрытый слой экстраполированных целей (код ovzrku1990)
-const VALID_CODE = "ovzrku" + "1990";
-const urlParams = new URLSearchParams(window.location.search);
-if (urlParams.get('code') === VALID_CODE) {
-  localStorage.setItem('radar_ext_code', VALID_CODE);
-}
-let extUnlocked = localStorage.getItem('radar_ext_code') === VALID_CODE;
-let extRawTargets = [];
-
-function submitSecretCode() {
-  const val = (document.getElementById('secret-code-in').value || '').trim();
-  if (val === VALID_CODE) {
-    extUnlocked = true;
-    localStorage.setItem('radar_ext_code', VALID_CODE);
-    document.getElementById('code-modal').style.display = 'none';
-    refreshExtLayer();
-  } else {
-    document.getElementById('secret-code-in').style.borderColor = '#ff3b3b';
-  }
-}
-
-function disableSecretMode() {
-  extUnlocked = false;
-  extRawTargets = [];
-  localStorage.removeItem('radar_ext_code');
-  document.getElementById('code-modal').style.display = 'none';
-  renderMap();
-}
-
-function moveGeoPoint(lat, lon, distKm, brngDeg) {
-  const R = 6371.0, dr = distKm / R, br = brngDeg * Math.PI / 180, f1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
-  const f2 = Math.asin(Math.sin(f1)*Math.cos(dr) + Math.cos(f1)*Math.sin(dr)*Math.cos(br));
-  const l2 = l1 + Math.atan2(Math.sin(br)*Math.sin(dr)*Math.cos(f1), Math.cos(dr) - Math.sin(f1)*Math.sin(f2));
-  return { lat: f2 * 180 / Math.PI, lon: ((l2 * 180 / Math.PI + 540) % 360) - 180 };
-}
-
-async function refreshExtLayer() {
-  if (!extUnlocked) return;
-  const fName = "ext_state_" + VALID_CODE + ".json?t=" + Date.now();
-  const rawU = "https://raw." + "githubusercontent." + "com/trepet07186-eng/radar-pfo-web/main/" + fName;
-  for (const u of [rawU, fName]) {
-    try {
-      const r = await fetch(u, { cache: 'no-store' });
-      if (r.ok) {
-        const d = await r.json();
-        extRawTargets = Array.isArray(d.targets) ? d.targets : [];
-        break;
-      }
-    } catch (e) {}
-  }
-}
-
-renderMap();
-refreshRadar();
-refreshExtLayer(); setInterval(() => { refreshRadar(); refreshExtLayer(); }, 30000); setInterval(() => { if (extUnlocked && extRawTargets.length > 0 && !mode) renderMap(); }, 1000);
+refreshRadar(false);
+refreshExtLayer();
+setInterval(() => { refreshRadar(false); refreshExtLayer(); }, 30000);
+setInterval(() => { if (extUnlocked && extRawTargets.length > 0 && !mode) renderMap(); }, 1000);
 </script>
 </body>
 </html>
