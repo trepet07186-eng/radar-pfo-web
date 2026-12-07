@@ -253,7 +253,7 @@ function submitSecretCode() {
     extUnlocked = true;
     localStorage.setItem('radar_ext_code', VALID_CODE);
     document.getElementById('code-modal').style.display = 'none';
-    refreshExtLayer();
+    refreshExtLayer(); refreshRadar(false);
   } else {
     document.getElementById('secret-code-in').style.borderColor = '#ff3b3b';
   }
@@ -351,8 +351,8 @@ async function refreshExtLayer() {
 
 renderMap();
 refreshRadar(false);
-refreshExtLayer();
-setInterval(() => { refreshRadar(false); refreshExtLayer(); }, 30000);
+refreshExtLayer(); refreshRadar(false);
+setInterval(() => { refreshRadar(false); refreshExtLayer(); refreshRadar(false); }, 30000);
 setInterval(() => { if (extUnlocked && extRawTargets.length > 0 && !mode) renderMap(); }, 1000);
 </script>
 </body>
