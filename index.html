@@ -155,12 +155,18 @@ function renderMap() {
   }
 
   const svg = document.getElementById('vectors');
+  svg.setAttribute('width', W);
+  svg.setAttribute('height', H);
   svg.innerHTML = '';
   (radarData.vectors || []).forEach(v => {
-    const a = latLonToScreen(v.from_lat, v.from_lon), b = latLonToScreen(v.to_lat, v.to_lon);
+    const dLat = (v.to_lat - v.from_lat) * Math.PI / 180, dLon = (v.to_lon - v.from_lon) * Math.PI / 180;
+    const f1 = v.from_lat * Math.PI / 180, f2 = v.to_lat * Math.PI / 180;
+    const brg = Math.atan2(Math.sin(dLon)*Math.cos(f2), Math.cos(f1)*Math.sin(f2) - Math.sin(f1)*Math.cos(f2)*Math.cos(dLon)) * 180 / Math.PI;
+    const endGeo = moveGeoPoint(v.from_lat, v.from_lon, v.length_km || 90, (brg + 360) % 360);
+    const a = latLonToScreen(v.from_lat, v.from_lon), b = latLonToScreen(endGeo.lat, endGeo.lon);
     const line = document.createElementNS('http://w3.org', 'line');
     line.setAttribute('x1', a.x); line.setAttribute('y1', a.y); line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
-    line.setAttribute('stroke', v.color || '#ffd23f'); line.setAttribute('stroke-width', '2'); line.setAttribute('stroke-dasharray', '6 5');
+    line.setAttribute('stroke', v.color || '#ffd23f'); line.setAttribute('stroke-width', '2.2'); line.setAttribute('stroke-dasharray', '6 5');
     svg.appendChild(line);
   });
 
