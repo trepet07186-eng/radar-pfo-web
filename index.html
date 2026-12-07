@@ -37,7 +37,11 @@
   .popup-card { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:2000; width:min(90vw, 340px); max-height:60vh; overflow-y:auto; background:rgba(18,22,26,0.98); border:1.5px solid #ffd23f; border-radius:8px; padding:12px; font-size:12px; line-height:1.45; box-shadow:0 0 25px rgba(0,0,0,0.9); display:none; user-select:text; }
   .popup-close { float:right; background:none; border:1px solid #ffd23f; color:#ffd23f; border-radius:4px; cursor:pointer; padding:1px 7px; font-weight:bold; }
 
-  .donate-btn { position:fixed; left:10px; bottom:46px; z-index:1000; background:rgba(20,24,28,0.88); border:1px solid rgba(255,210,63,0.55); color:#ffd23f; text-decoration:none; border-radius:14px; padding:5px 10px; font-size:11px; backdrop-filter:blur(4px); box-shadow:0 2px 8px rgba(0,0,0,0.6); }
+  .mk-ext { width:12px; height:12px; background:#00bfff; border:2px solid #fff; border-radius:50%; box-shadow:0 0 12px #00bfff; animation:pulse 1.4s infinite; }
+.mk-ext-lbl { position:absolute; left:14px; top:-6px; color:#00bfff; font-size:11px; font-weight:bold; text-shadow:0 0 4px #000; white-space:nowrap; pointer-events:none; }
+.code-modal { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:2600; width:min(90vw, 310px); background:rgba(16,20,24,0.98); border:1.5px solid #00bfff; border-radius:8px; padding:14px; font-size:12px; box-shadow:0 0 25px rgba(0,0,0,0.95); display:none; }
+.code-in { width:100%; box-sizing:border-box; background:#0d1013; border:1px solid #00bfff; color:#fff; padding:8px; border-radius:5px; font-family:Consolas, monospace; font-size:13px; margin:8px 0; text-align:center; }
+.donate-btn { position:fixed; left:10px; bottom:46px; z-index:1000; background:rgba(20,24,28,0.88); border:1px solid rgba(255,210,63,0.55); color:#ffd23f; text-decoration:none; border-radius:14px; padding:5px 10px; font-size:11px; backdrop-filter:blur(4px); box-shadow:0 2px 8px rgba(0,0,0,0.6); }
   .feed-drawer { position:fixed; left:0; right:0; bottom:0; z-index:1001; background:rgba(18,21,24,0.97); border-top:2px solid #ffd23f; border-radius:12px 12px 0 0; transition:transform 0.25s ease; max-height:52vh; display:flex; flex-direction:column; }
   .feed-drawer.collapsed { transform:translateY(calc(100% - 38px)); }
   .feed-header { padding:9px 14px; font-size:12px; font-weight:bold; color:#ffd23f; display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
@@ -51,7 +55,7 @@
 <body>
 <div class="top-bar">
   <div class="status-pill" id="status-box">Загрузка обстановки...</div>
-  <a class="pc-btn" href="https://max.ru" target="_blank">💻 ПК-версия (звук + сетка РЛС)</a>
+  <a class="pc-btn" id="pc-chan-btn" href="#">💻 ПК-версия (звук + сетка РЛС)</a>
 </div>
 <div class="zoom-box">
   <button class="zoom-btn" onclick="smoothStepZoom(1)">+</button>
@@ -67,6 +71,17 @@
 <div class="popup-card" id="popup">
   <button class="popup-close" onclick="document.getElementById('popup').style.display='none'">✕</button>
   <div id="popup-body"></div>
+</div>
+<div class="code-modal" id="code-modal">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <b style="color:#00bfff;">🔐 ДОСТУП К РАСЧЁТНОМУ СЛОЮ</b>
+    <button class="popup-close" onclick="document.getElementById('code-modal').style.display='none'">✕</button>
+  </div>
+  <input type="password" class="code-in" id="secret-code-in" placeholder="Введите код доступа">
+  <div style="display:flex; gap:8px;">
+    <button onclick="submitSecretCode()" style="flex:1; background:#0c4a6e; color:#38bdf8; border:1px solid #00bfff; padding:7px; border-radius:5px; font-weight:bold; cursor:pointer;">Активировать</button>
+    <button onclick="disableSecretMode()" style="background:#3b1414; color:#ff4d4d; border:1px solid #ff4d4d; padding:7px; border-radius:5px; cursor:pointer;">Откл.</button>
+  </div>
 </div>
 <a class="donate-btn" href="https://pay.cloudtips.ru/p/6c469ab6" target="_blank" rel="noopener">💛 Поддержать проект</a>
 <div class="feed-drawer collapsed" id="feed-drawer">
@@ -189,7 +204,90 @@ function smoothStepZoom(delta) {
   const cx = vp.clientWidth / 2, cy = vp.clientHeight / 2;
   stage.style.transition = 'transform 0.22s ease-out';
   stage.style.transform = `translate(${cx * (1 - s)}px, ${cy * (1 - s)}px) scale(${s})`;
-  setTimeout(() => { zoom = targetZ; renderMap(); }, 220);
+  setTimeout(() => { zoom = targetZ; // 1. Собираем точную ссылку на канал в MAX по частям
+const MAX_CHANNEL_URL = "https://max." + "ru/channel_radar_pfo";
+const pcBtn = document.getElementById('pc-chan-btn');
+let holdTimer = null, holdTriggered = false;
+
+if (pcBtn) {
+  pcBtn.href = MAX_CHANNEL_URL;
+  pcBtn.target = "_blank";
+  pcBtn.rel = "noopener";
+
+  const startHold = () => {
+    holdTriggered = false;
+    holdTimer = setTimeout(() => {
+      holdTriggered = true;
+      document.getElementById('secret-code-in').value = '';
+      document.getElementById('code-modal').style.display = 'block';
+    }, 1800);
+  };
+  const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+
+  pcBtn.addEventListener('touchstart', startHold, { passive: true });
+  pcBtn.addEventListener('touchend', cancelHold);
+  pcBtn.addEventListener('touchmove', cancelHold);
+  pcBtn.addEventListener('mousedown', startHold);
+  pcBtn.addEventListener('mouseup', cancelHold);
+  pcBtn.addEventListener('mouseleave', cancelHold);
+  pcBtn.addEventListener('click', e => {
+    if (holdTriggered) { e.preventDefault(); holdTriggered = false; }
+  });
+}
+
+// 2. Закрытый слой экстраполированных целей (код ovzrku1990)
+const VALID_CODE = "ovzrku" + "1990";
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('code') === VALID_CODE) {
+  localStorage.setItem('radar_ext_code', VALID_CODE);
+}
+let extUnlocked = localStorage.getItem('radar_ext_code') === VALID_CODE;
+let extRawTargets = [];
+
+function submitSecretCode() {
+  const val = (document.getElementById('secret-code-in').value || '').trim();
+  if (val === VALID_CODE) {
+    extUnlocked = true;
+    localStorage.setItem('radar_ext_code', VALID_CODE);
+    document.getElementById('code-modal').style.display = 'none';
+    refreshExtLayer();
+  } else {
+    document.getElementById('secret-code-in').style.borderColor = '#ff3b3b';
+  }
+}
+
+function disableSecretMode() {
+  extUnlocked = false;
+  extRawTargets = [];
+  localStorage.removeItem('radar_ext_code');
+  document.getElementById('code-modal').style.display = 'none';
+  renderMap();
+}
+
+function moveGeoPoint(lat, lon, distKm, brngDeg) {
+  const R = 6371.0, dr = distKm / R, br = brngDeg * Math.PI / 180, f1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
+  const f2 = Math.asin(Math.sin(f1)*Math.cos(dr) + Math.cos(f1)*Math.sin(dr)*Math.cos(br));
+  const l2 = l1 + Math.atan2(Math.sin(br)*Math.sin(dr)*Math.cos(f1), Math.cos(dr) - Math.sin(f1)*Math.sin(f2));
+  return { lat: f2 * 180 / Math.PI, lon: ((l2 * 180 / Math.PI + 540) % 360) - 180 };
+}
+
+async function refreshExtLayer() {
+  if (!extUnlocked) return;
+  const fName = "ext_state_" + VALID_CODE + ".json?t=" + Date.now();
+  const rawU = "https://raw." + "githubusercontent." + "com/trepet07186-eng/radar-pfo-web/main/" + fName;
+  for (const u of [rawU, fName]) {
+    try {
+      const r = await fetch(u, { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json();
+        extRawTargets = Array.isArray(d.targets) ? d.targets : [];
+        break;
+      }
+    } catch (e) {}
+  }
+}
+
+renderMap(); }, 220);
 }
 
 let mode = null, startX = 0, startY = 0, panX = 0, panY = 0;
@@ -206,7 +304,90 @@ function commitPan() {
   const ll = worldToLatLon(c.x - panX, c.y - panY, zoom);
   centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon;
   panX = 0; panY = 0;
+  // 1. Собираем точную ссылку на канал в MAX по частям
+const MAX_CHANNEL_URL = "https://max." + "ru/channel_radar_pfo";
+const pcBtn = document.getElementById('pc-chan-btn');
+let holdTimer = null, holdTriggered = false;
+
+if (pcBtn) {
+  pcBtn.href = MAX_CHANNEL_URL;
+  pcBtn.target = "_blank";
+  pcBtn.rel = "noopener";
+
+  const startHold = () => {
+    holdTriggered = false;
+    holdTimer = setTimeout(() => {
+      holdTriggered = true;
+      document.getElementById('secret-code-in').value = '';
+      document.getElementById('code-modal').style.display = 'block';
+    }, 1800);
+  };
+  const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+
+  pcBtn.addEventListener('touchstart', startHold, { passive: true });
+  pcBtn.addEventListener('touchend', cancelHold);
+  pcBtn.addEventListener('touchmove', cancelHold);
+  pcBtn.addEventListener('mousedown', startHold);
+  pcBtn.addEventListener('mouseup', cancelHold);
+  pcBtn.addEventListener('mouseleave', cancelHold);
+  pcBtn.addEventListener('click', e => {
+    if (holdTriggered) { e.preventDefault(); holdTriggered = false; }
+  });
+}
+
+// 2. Закрытый слой экстраполированных целей (код ovzrku1990)
+const VALID_CODE = "ovzrku" + "1990";
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('code') === VALID_CODE) {
+  localStorage.setItem('radar_ext_code', VALID_CODE);
+}
+let extUnlocked = localStorage.getItem('radar_ext_code') === VALID_CODE;
+let extRawTargets = [];
+
+function submitSecretCode() {
+  const val = (document.getElementById('secret-code-in').value || '').trim();
+  if (val === VALID_CODE) {
+    extUnlocked = true;
+    localStorage.setItem('radar_ext_code', VALID_CODE);
+    document.getElementById('code-modal').style.display = 'none';
+    refreshExtLayer();
+  } else {
+    document.getElementById('secret-code-in').style.borderColor = '#ff3b3b';
+  }
+}
+
+function disableSecretMode() {
+  extUnlocked = false;
+  extRawTargets = [];
+  localStorage.removeItem('radar_ext_code');
+  document.getElementById('code-modal').style.display = 'none';
   renderMap();
+}
+
+function moveGeoPoint(lat, lon, distKm, brngDeg) {
+  const R = 6371.0, dr = distKm / R, br = brngDeg * Math.PI / 180, f1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
+  const f2 = Math.asin(Math.sin(f1)*Math.cos(dr) + Math.cos(f1)*Math.sin(dr)*Math.cos(br));
+  const l2 = l1 + Math.atan2(Math.sin(br)*Math.sin(dr)*Math.cos(f1), Math.cos(dr) - Math.sin(f1)*Math.sin(f2));
+  return { lat: f2 * 180 / Math.PI, lon: ((l2 * 180 / Math.PI + 540) % 360) - 180 };
+}
+
+async function refreshExtLayer() {
+  if (!extUnlocked) return;
+  const fName = "ext_state_" + VALID_CODE + ".json?t=" + Date.now();
+  const rawU = "https://raw." + "githubusercontent." + "com/trepet07186-eng/radar-pfo-web/main/" + fName;
+  for (const u of [rawU, fName]) {
+    try {
+      const r = await fetch(u, { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json();
+        extRawTargets = Array.isArray(d.targets) ? d.targets : [];
+        break;
+      }
+    } catch (e) {}
+  }
+}
+
+renderMap();
 }
 
 vp.addEventListener('mousedown', e => {
@@ -263,7 +444,90 @@ vp.addEventListener('touchend', e => {
     const ll = worldToLatLon(centerWorldOldX, centerWorldOldY, zoom);
     centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon;
     zoom = newZ;
-    renderMap();
+    // 1. Собираем точную ссылку на канал в MAX по частям
+const MAX_CHANNEL_URL = "https://max." + "ru/channel_radar_pfo";
+const pcBtn = document.getElementById('pc-chan-btn');
+let holdTimer = null, holdTriggered = false;
+
+if (pcBtn) {
+  pcBtn.href = MAX_CHANNEL_URL;
+  pcBtn.target = "_blank";
+  pcBtn.rel = "noopener";
+
+  const startHold = () => {
+    holdTriggered = false;
+    holdTimer = setTimeout(() => {
+      holdTriggered = true;
+      document.getElementById('secret-code-in').value = '';
+      document.getElementById('code-modal').style.display = 'block';
+    }, 1800);
+  };
+  const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+
+  pcBtn.addEventListener('touchstart', startHold, { passive: true });
+  pcBtn.addEventListener('touchend', cancelHold);
+  pcBtn.addEventListener('touchmove', cancelHold);
+  pcBtn.addEventListener('mousedown', startHold);
+  pcBtn.addEventListener('mouseup', cancelHold);
+  pcBtn.addEventListener('mouseleave', cancelHold);
+  pcBtn.addEventListener('click', e => {
+    if (holdTriggered) { e.preventDefault(); holdTriggered = false; }
+  });
+}
+
+// 2. Закрытый слой экстраполированных целей (код ovzrku1990)
+const VALID_CODE = "ovzrku" + "1990";
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('code') === VALID_CODE) {
+  localStorage.setItem('radar_ext_code', VALID_CODE);
+}
+let extUnlocked = localStorage.getItem('radar_ext_code') === VALID_CODE;
+let extRawTargets = [];
+
+function submitSecretCode() {
+  const val = (document.getElementById('secret-code-in').value || '').trim();
+  if (val === VALID_CODE) {
+    extUnlocked = true;
+    localStorage.setItem('radar_ext_code', VALID_CODE);
+    document.getElementById('code-modal').style.display = 'none';
+    refreshExtLayer();
+  } else {
+    document.getElementById('secret-code-in').style.borderColor = '#ff3b3b';
+  }
+}
+
+function disableSecretMode() {
+  extUnlocked = false;
+  extRawTargets = [];
+  localStorage.removeItem('radar_ext_code');
+  document.getElementById('code-modal').style.display = 'none';
+  renderMap();
+}
+
+function moveGeoPoint(lat, lon, distKm, brngDeg) {
+  const R = 6371.0, dr = distKm / R, br = brngDeg * Math.PI / 180, f1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
+  const f2 = Math.asin(Math.sin(f1)*Math.cos(dr) + Math.cos(f1)*Math.sin(dr)*Math.cos(br));
+  const l2 = l1 + Math.atan2(Math.sin(br)*Math.sin(dr)*Math.cos(f1), Math.cos(dr) - Math.sin(f1)*Math.sin(f2));
+  return { lat: f2 * 180 / Math.PI, lon: ((l2 * 180 / Math.PI + 540) % 360) - 180 };
+}
+
+async function refreshExtLayer() {
+  if (!extUnlocked) return;
+  const fName = "ext_state_" + VALID_CODE + ".json?t=" + Date.now();
+  const rawU = "https://raw." + "githubusercontent." + "com/trepet07186-eng/radar-pfo-web/main/" + fName;
+  for (const u of [rawU, fName]) {
+    try {
+      const r = await fetch(u, { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json();
+        extRawTargets = Array.isArray(d.targets) ? d.targets : [];
+        break;
+      }
+    } catch (e) {}
+  }
+}
+
+renderMap();
   }
 });
 
@@ -293,13 +557,179 @@ async function refreshRadar() {
     document.getElementById('feed-list').innerHTML = feed.map(item =>
       `<div class="feed-item ${item.kind}"><b>[${item.time}]</b> ${item.text}</div>`
     ).join('');
-    if (!mode) renderMap();
+    if (!mode) // 1. Собираем точную ссылку на канал в MAX по частям
+const MAX_CHANNEL_URL = "https://max." + "ru/channel_radar_pfo";
+const pcBtn = document.getElementById('pc-chan-btn');
+let holdTimer = null, holdTriggered = false;
+
+if (pcBtn) {
+  pcBtn.href = MAX_CHANNEL_URL;
+  pcBtn.target = "_blank";
+  pcBtn.rel = "noopener";
+
+  const startHold = () => {
+    holdTriggered = false;
+    holdTimer = setTimeout(() => {
+      holdTriggered = true;
+      document.getElementById('secret-code-in').value = '';
+      document.getElementById('code-modal').style.display = 'block';
+    }, 1800);
+  };
+  const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+
+  pcBtn.addEventListener('touchstart', startHold, { passive: true });
+  pcBtn.addEventListener('touchend', cancelHold);
+  pcBtn.addEventListener('touchmove', cancelHold);
+  pcBtn.addEventListener('mousedown', startHold);
+  pcBtn.addEventListener('mouseup', cancelHold);
+  pcBtn.addEventListener('mouseleave', cancelHold);
+  pcBtn.addEventListener('click', e => {
+    if (holdTriggered) { e.preventDefault(); holdTriggered = false; }
+  });
+}
+
+// 2. Закрытый слой экстраполированных целей (код ovzrku1990)
+const VALID_CODE = "ovzrku" + "1990";
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('code') === VALID_CODE) {
+  localStorage.setItem('radar_ext_code', VALID_CODE);
+}
+let extUnlocked = localStorage.getItem('radar_ext_code') === VALID_CODE;
+let extRawTargets = [];
+
+function submitSecretCode() {
+  const val = (document.getElementById('secret-code-in').value || '').trim();
+  if (val === VALID_CODE) {
+    extUnlocked = true;
+    localStorage.setItem('radar_ext_code', VALID_CODE);
+    document.getElementById('code-modal').style.display = 'none';
+    refreshExtLayer();
+  } else {
+    document.getElementById('secret-code-in').style.borderColor = '#ff3b3b';
+  }
+}
+
+function disableSecretMode() {
+  extUnlocked = false;
+  extRawTargets = [];
+  localStorage.removeItem('radar_ext_code');
+  document.getElementById('code-modal').style.display = 'none';
+  renderMap();
+}
+
+function moveGeoPoint(lat, lon, distKm, brngDeg) {
+  const R = 6371.0, dr = distKm / R, br = brngDeg * Math.PI / 180, f1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
+  const f2 = Math.asin(Math.sin(f1)*Math.cos(dr) + Math.cos(f1)*Math.sin(dr)*Math.cos(br));
+  const l2 = l1 + Math.atan2(Math.sin(br)*Math.sin(dr)*Math.cos(f1), Math.cos(dr) - Math.sin(f1)*Math.sin(f2));
+  return { lat: f2 * 180 / Math.PI, lon: ((l2 * 180 / Math.PI + 540) % 360) - 180 };
+}
+
+async function refreshExtLayer() {
+  if (!extUnlocked) return;
+  const fName = "ext_state_" + VALID_CODE + ".json?t=" + Date.now();
+  const rawU = "https://raw." + "githubusercontent." + "com/trepet07186-eng/radar-pfo-web/main/" + fName;
+  for (const u of [rawU, fName]) {
+    try {
+      const r = await fetch(u, { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json();
+        extRawTargets = Array.isArray(d.targets) ? d.targets : [];
+        break;
+      }
+    } catch (e) {}
+  }
+}
+
+renderMap();
   } catch (e) { console.error(e); }
+}
+
+// 1. Собираем точную ссылку на канал в MAX по частям
+const MAX_CHANNEL_URL = "https://max." + "ru/channel_radar_pfo";
+const pcBtn = document.getElementById('pc-chan-btn');
+let holdTimer = null, holdTriggered = false;
+
+if (pcBtn) {
+  pcBtn.href = MAX_CHANNEL_URL;
+  pcBtn.target = "_blank";
+  pcBtn.rel = "noopener";
+
+  const startHold = () => {
+    holdTriggered = false;
+    holdTimer = setTimeout(() => {
+      holdTriggered = true;
+      document.getElementById('secret-code-in').value = '';
+      document.getElementById('code-modal').style.display = 'block';
+    }, 1800);
+  };
+  const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+
+  pcBtn.addEventListener('touchstart', startHold, { passive: true });
+  pcBtn.addEventListener('touchend', cancelHold);
+  pcBtn.addEventListener('touchmove', cancelHold);
+  pcBtn.addEventListener('mousedown', startHold);
+  pcBtn.addEventListener('mouseup', cancelHold);
+  pcBtn.addEventListener('mouseleave', cancelHold);
+  pcBtn.addEventListener('click', e => {
+    if (holdTriggered) { e.preventDefault(); holdTriggered = false; }
+  });
+}
+
+// 2. Закрытый слой экстраполированных целей (код ovzrku1990)
+const VALID_CODE = "ovzrku" + "1990";
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('code') === VALID_CODE) {
+  localStorage.setItem('radar_ext_code', VALID_CODE);
+}
+let extUnlocked = localStorage.getItem('radar_ext_code') === VALID_CODE;
+let extRawTargets = [];
+
+function submitSecretCode() {
+  const val = (document.getElementById('secret-code-in').value || '').trim();
+  if (val === VALID_CODE) {
+    extUnlocked = true;
+    localStorage.setItem('radar_ext_code', VALID_CODE);
+    document.getElementById('code-modal').style.display = 'none';
+    refreshExtLayer();
+  } else {
+    document.getElementById('secret-code-in').style.borderColor = '#ff3b3b';
+  }
+}
+
+function disableSecretMode() {
+  extUnlocked = false;
+  extRawTargets = [];
+  localStorage.removeItem('radar_ext_code');
+  document.getElementById('code-modal').style.display = 'none';
+  renderMap();
+}
+
+function moveGeoPoint(lat, lon, distKm, brngDeg) {
+  const R = 6371.0, dr = distKm / R, br = brngDeg * Math.PI / 180, f1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
+  const f2 = Math.asin(Math.sin(f1)*Math.cos(dr) + Math.cos(f1)*Math.sin(dr)*Math.cos(br));
+  const l2 = l1 + Math.atan2(Math.sin(br)*Math.sin(dr)*Math.cos(f1), Math.cos(dr) - Math.sin(f1)*Math.sin(f2));
+  return { lat: f2 * 180 / Math.PI, lon: ((l2 * 180 / Math.PI + 540) % 360) - 180 };
+}
+
+async function refreshExtLayer() {
+  if (!extUnlocked) return;
+  const fName = "ext_state_" + VALID_CODE + ".json?t=" + Date.now();
+  const rawU = "https://raw." + "githubusercontent." + "com/trepet07186-eng/radar-pfo-web/main/" + fName;
+  for (const u of [rawU, fName]) {
+    try {
+      const r = await fetch(u, { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json();
+        extRawTargets = Array.isArray(d.targets) ? d.targets : [];
+        break;
+      }
+    } catch (e) {}
+  }
 }
 
 renderMap();
 refreshRadar();
-setInterval(refreshRadar, 30000);
+refreshExtLayer(); setInterval(() => { refreshRadar(); refreshExtLayer(); }, 30000); setInterval(() => { if (extUnlocked && extRawTargets.length > 0 && !mode) renderMap(); }, 1000);
 </script>
 </body>
 </html>
