@@ -46,7 +46,7 @@
 .alarm-btn.active { border-color:#ff3b3b; color:#ff3b3b; box-shadow:0 0 12px rgba(255,59,59,0.5); }
 .alarm-modal { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:2550; width:min(92vw, 350px); background:rgba(16,20,24,0.98); border:1.5px solid #ff3b3b; border-radius:10px; padding:14px; font-size:12px; line-height:1.45; box-shadow:0 0 30px rgba(0,0,0,0.95); display:none; }
 .alarm-input { width:100%; box-sizing:border-box; background:#0d1013; border:1px solid #ffd23f; color:#fff; padding:8px; border-radius:6px; font-family:Consolas, monospace; font-size:12px; margin:8px 0; user-select:text; }
-.alarm-banner { position:fixed; top:0; left:0; width:100%; height:100%; z-index:3000; background:rgba(160,10,10,0.94); color:#fff; display:none; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:20px; animation:alarmFlash 0.8s infinite; }
+.alarm-banner { position:fixed; top:0; left:0; width:100%; height:100%; box-sizing:border-box; z-index:3000; background:rgba(160,10,10,0.94); color:#fff; display:none; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:20px; animation:alarmFlash 0.8s infinite; }
 @keyframes alarmFlash { 0%,100% { background:rgba(160,10,10,0.94); } 50% { background:rgba(220,20,20,0.97); } }
 .donate-btn { position:fixed; left:10px; bottom:46px; z-index:1000; background:rgba(20,24,28,0.88); border:1px solid rgba(255,210,63,0.55); color:#ffd23f; text-decoration:none; border-radius:14px; padding:5px 10px; font-size:11px; box-shadow:0 2px 8px rgba(0,0,0,0.6); }
   .feed-drawer { position:fixed; left:0; right:0; bottom:0; z-index:1001; background:rgba(18,21,24,0.97); border-top:2px solid #ffd23f; border-radius:12px 12px 0 0; transition:transform 0.25s ease; max-height:52vh; display:flex; flex-direction:column; }
@@ -104,7 +104,7 @@
   </div>
 </div>
 <div class="alarm-banner" id="alarm-banner">
-  <div style="font-size:30px; margin-bottom:10px;">🚨 ВНИМАНИЕ! ТРЕВОГА! 🚨</div>
+  <div style="font-size:44px; margin-bottom:6px;">🚨</div><div style="font-size:22px; font-weight:bold; letter-spacing:1px; margin-bottom:12px;">ВНИМАНИЕ! ТРЕВОГА!</div>
   <div id="alarm-banner-text" style="font-size:15px; max-width:90vw; margin-bottom:20px; line-height:1.5;"></div>
   <button type="button" onclick="stopAlarmBanner()" style="background:#fff; color:#991b1b; border:none; padding:12px 24px; font-size:14px; font-weight:bold; border-radius:8px; cursor:pointer;">ПОНЯТНО / ОТКЛЮЧИТЬ СИРЕНУ</button>
 </div>
