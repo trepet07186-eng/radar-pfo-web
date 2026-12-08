@@ -48,6 +48,9 @@
 .alarm-input { width:100%; box-sizing:border-box; background:#0d1013; border:1px solid #ffd23f; color:#fff; padding:8px; border-radius:6px; font-family:Consolas, monospace; font-size:12px; margin:8px 0; user-select:text; }
 .alarm-banner { position:fixed; top:0; left:0; width:100%; height:100%; box-sizing:border-box; z-index:3000; background:rgba(160,10,10,0.94); color:#fff; display:none; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:20px; animation:alarmFlash 0.8s infinite; }
 @keyframes alarmFlash { 0%,100% { background:rgba(160,10,10,0.94); } 50% { background:rgba(220,20,20,0.97); } }
+.zoom-btn.active { background:#ffd23f; color:#111417; box-shadow:0 0 10px rgba(255,210,63,0.7); }
+.ruler-pt { position:absolute; width:16px; height:16px; border:2px solid #ffd23f; background:#111417; border-radius:50%; transform:translate(-50%,-50%); box-shadow:0 0 8px #ffd23f; cursor:move; z-index:40; touch-action:none; }
+.ruler-lbl { position:absolute; transform:translate(-50%,-50%); background:rgba(16,20,24,0.95); border:1px solid #ffd23f; color:#ffd23f; border-radius:5px; padding:4px 7px; font-size:11px; line-height:1.3; white-space:nowrap; pointer-events:none; z-index:41; box-shadow:0 2px 10px rgba(0,0,0,0.85); }
 .donate-btn { position:fixed; left:10px; bottom:46px; z-index:1000; background:rgba(20,24,28,0.88); border:1px solid rgba(255,210,63,0.55); color:#ffd23f; text-decoration:none; border-radius:14px; padding:5px 10px; font-size:11px; box-shadow:0 2px 8px rgba(0,0,0,0.6); }
   .feed-drawer { position:fixed; left:0; right:0; bottom:0; z-index:1001; background:rgba(18,21,24,0.97); border-top:2px solid #ffd23f; border-radius:12px 12px 0 0; transition:transform 0.25s ease; max-height:52vh; display:flex; flex-direction:column; }
   .feed-drawer.collapsed { transform:translateY(calc(100% - 38px)); }
@@ -66,7 +69,7 @@
 </div>
 <div class="zoom-box">
   <button type="button" class="zoom-btn" onclick="smoothStepZoom(1)">+</button>
-  <button type="button" class="zoom-btn" onclick="smoothStepZoom(-1)">−</button>
+  <button type="button" class="zoom-btn" onclick="smoothStepZoom(-1)">−</button><button type="button" class="zoom-btn" id="ruler-btn" onclick="toggleRuler()" title="Линейка: расстояние и азимут">📏</button>
 </div>
 <div id="viewport">
   <div id="map-stage">
@@ -218,6 +221,37 @@ function renderMap() {
     mkDiv.appendChild(el);
   });
 
+  // 5. Линейка (расстояние и азимут P1 -> P2)
+  if (rulerActive && rulerPts.length > 0) {
+    rulerPts.forEach((rp, idx) => {
+      const sc = latLonToScreen(rp.lat, rp.lon);
+      const dot = document.createElement('div');
+      dot.className = 'ruler-pt';
+      dot.style.left = sc.x + 'px';
+      dot.style.top = sc.y + 'px';
+      dot.onpointerdown = e => { e.stopPropagation(); rulerDragIdx = idx; };
+      mkDiv.appendChild(dot);
+    });
+    if (rulerPts.length === 2) {
+      const a = latLonToScreen(rulerPts[0].lat, rulerPts[0].lon);
+      const b = latLonToScreen(rulerPts[1].lat, rulerPts[1].lon);
+      const rl = document.createElementNS('http://w3.org', 'line');
+      rl.setAttribute('x1', a.x); rl.setAttribute('y1', a.y);
+      rl.setAttribute('x2', b.x); rl.setAttribute('y2', b.y);
+      rl.setAttribute('stroke', '#ffd23f'); rl.setAttribute('stroke-width', '2.5');
+      rl.setAttribute('stroke-dasharray', '7 5');
+      svg.appendChild(rl);
+
+      const res = calcRulerGeo(rulerPts[0].lat, rulerPts[0].lon, rulerPts[1].lat, rulerPts[1].lon);
+      const lbl = document.createElement('div');
+      lbl.className = 'ruler-lbl';
+      lbl.style.left = ((a.x + b.x) / 2) + 'px';
+      lbl.style.top = ((a.y + b.y) / 2 - 22) + 'px';
+      const dTxt = res.dist >= 10 ? res.dist.toFixed(1) + ' км' : (res.dist >= 1 ? res.dist.toFixed(2) + ' км' : Math.round(res.dist * 1000) + ' м');
+      lbl.innerHTML = `<b>D: ${dTxt}</b> | Аз: <b>${res.az}°</b> (${res.dir})`;
+      mkDiv.appendChild(lbl);
+    }
+  }
   if (extUnlocked && extRawTargets.length > 0) {
     const nowSec = Date.now() / 1000.0;
     extRawTargets.forEach(t => {
@@ -486,6 +520,62 @@ function checkAlarmTriggers() {
 updateAlarmBtnUI();
 if (alarmEnabled) requestWakeLock();
 setInterval(checkAlarmTriggers, 15000);
+let rulerActive = false, rulerPts = [], rulerDragIdx = -1, rulerMoved = false, rulerDownPos = null;
+
+function toggleRuler() {
+  rulerActive = !rulerActive;
+  rulerPts = []; rulerDragIdx = -1;
+  const btn = document.getElementById('ruler-btn');
+  if (btn) btn.classList.toggle('active', rulerActive);
+  vp.style.cursor = rulerActive ? 'crosshair' : 'grab';
+  renderMap();
+}
+
+function calcRulerGeo(lat1, lon1, lat2, lon2) {
+  const R = 6371.0088, toR = d => d * Math.PI / 180;
+  const f1 = toR(lat1), f2 = toR(lat2), df = toR(lat2 - lat1), dl = toR(lon2 - lon1);
+  const a = Math.sin(df/2)**2 + Math.cos(f1)*Math.cos(f2)*Math.sin(dl/2)**2;
+  const dist = 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+  const y = Math.sin(dl) * Math.cos(f2), x = Math.cos(f1)*Math.sin(f2) - Math.sin(f1)*Math.cos(f2)*Math.cos(dl);
+  const az = Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360) % 360;
+  const dirs = ['С','ССВ','СВ','ВСВ','В','ВЮВ','ЮВ','ЮЮВ','Ю','ЮЮЗ','ЮЗ','ЗЮЗ','З','ЗСЗ','СЗ','ССЗ'];
+  return { dist, az, dir: dirs[Math.round(az / 22.5) % 16] };
+}
+
+function screenToGeo(clientX, clientY) {
+  const rect = vp.getBoundingClientRect();
+  const c = latLonToWorld(centerLat, centerLon, zoom);
+  return worldToLatLon(c.x - vp.clientWidth / 2 + (clientX - rect.left), c.y - vp.clientHeight / 2 + (clientY - rect.top), zoom);
+}
+
+vp.addEventListener('pointerdown', e => {
+  if (!rulerActive || e.target.closest('.ruler-pt')) return;
+  rulerMoved = false;
+  rulerDownPos = { x: e.clientX, y: e.clientY };
+}, true);
+
+window.addEventListener('pointermove', e => {
+  if (rulerDragIdx >= 0 && rulerPts[rulerDragIdx]) {
+    e.preventDefault();
+    rulerPts[rulerDragIdx] = screenToGeo(e.clientX, e.clientY);
+    renderMap();
+    return;
+  }
+  if (rulerActive && rulerDownPos && Math.hypot(e.clientX - rulerDownPos.x, e.clientY - rulerDownPos.y) > 6) {
+    rulerMoved = true;
+  }
+}, { passive: false });
+
+window.addEventListener('pointerup', e => {
+  if (rulerDragIdx >= 0) { rulerDragIdx = -1; return; }
+  if (rulerActive && rulerDownPos && !rulerMoved && !e.target.closest('.zoom-box, .top-bar, .feed-drawer, .popup-card, .alarm-modal, .code-modal')) {
+    const pt = screenToGeo(e.clientX, e.clientY);
+    if (rulerPts.length >= 2) rulerPts = [pt];
+    else rulerPts.push(pt);
+    renderMap();
+  }
+  rulerDownPos = null;
+});
 </script>
 </body>
 </html>
