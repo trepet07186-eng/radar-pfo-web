@@ -42,7 +42,13 @@
   .code-modal { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:2600; width:min(90vw, 310px); background:rgba(16,20,24,0.98); border:1.5px solid #00bfff; border-radius:8px; padding:14px; font-size:12px; box-shadow:0 0 25px rgba(0,0,0,0.95); display:none; }
   .code-in { width:100%; box-sizing:border-box; background:#0d1013; border:1px solid #00bfff; color:#fff; padding:8px; border-radius:5px; font-family:Consolas, monospace; font-size:13px; margin:8px 0; text-align:center; user-select:text; }
 
-  .donate-btn { position:fixed; left:10px; bottom:46px; z-index:1000; background:rgba(20,24,28,0.88); border:1px solid rgba(255,210,63,0.55); color:#ffd23f; text-decoration:none; border-radius:14px; padding:5px 10px; font-size:11px; box-shadow:0 2px 8px rgba(0,0,0,0.6); }
+  .alarm-btn { pointer-events:auto; background:rgba(20,24,28,0.94); border:1px solid #888; color:#ccc; border-radius:6px; padding:6px 9px; font-family:Consolas, monospace; font-size:11px; font-weight:bold; cursor:pointer; }
+.alarm-btn.active { border-color:#ff3b3b; color:#ff3b3b; box-shadow:0 0 12px rgba(255,59,59,0.5); }
+.alarm-modal { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:2550; width:min(92vw, 350px); background:rgba(16,20,24,0.98); border:1.5px solid #ff3b3b; border-radius:10px; padding:14px; font-size:12px; line-height:1.45; box-shadow:0 0 30px rgba(0,0,0,0.95); display:none; }
+.alarm-input { width:100%; box-sizing:border-box; background:#0d1013; border:1px solid #ffd23f; color:#fff; padding:8px; border-radius:6px; font-family:Consolas, monospace; font-size:12px; margin:8px 0; user-select:text; }
+.alarm-banner { position:fixed; inset:0; z-index:3000; background:rgba(160,10,10,0.94); color:#fff; display:none; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:20px; animation:alarmFlash 0.8s infinite; }
+@keyframes alarmFlash { 0%,100% { background:rgba(160,10,10,0.94); } 50% { background:rgba(220,20,20,0.97); } }
+.donate-btn { position:fixed; left:10px; bottom:46px; z-index:1000; background:rgba(20,24,28,0.88); border:1px solid rgba(255,210,63,0.55); color:#ffd23f; text-decoration:none; border-radius:14px; padding:5px 10px; font-size:11px; box-shadow:0 2px 8px rgba(0,0,0,0.6); }
   .feed-drawer { position:fixed; left:0; right:0; bottom:0; z-index:1001; background:rgba(18,21,24,0.97); border-top:2px solid #ffd23f; border-radius:12px 12px 0 0; transition:transform 0.25s ease; max-height:52vh; display:flex; flex-direction:column; }
   .feed-drawer.collapsed { transform:translateY(calc(100% - 38px)); }
   .feed-header { padding:9px 14px; font-size:12px; font-weight:bold; color:#ffd23f; display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
@@ -56,7 +62,7 @@
 <body>
 <div class="top-bar">
   <div class="status-pill" id="status-box" onclick="refreshRadar(true)">Загрузка обстановки...</div>
-  <button type="button" class="pc-btn" id="pc-chan-btn">💻 ПК-версия (звук + сетка РЛС)</button>
+  <button type="button" class="alarm-btn" id="alarm-open-btn" onclick="openAlarmModal()">🔕 Тревога</button><button type="button" class="pc-btn" id="pc-chan-btn">💻 ПК-версия (звук + сетка РЛС)</button>
 </div>
 <div class="zoom-box">
   <button type="button" class="zoom-btn" onclick="smoothStepZoom(1)">+</button>
@@ -83,6 +89,26 @@
     <button type="button" onclick="submitSecretCode()" style="flex:1; background:#0c4a6e; color:#38bdf8; border:1px solid #00bfff; padding:7px; border-radius:5px; font-weight:bold; cursor:pointer;">Активировать</button>
     <button type="button" onclick="disableSecretMode()" style="background:#3b1414; color:#ff4d4d; border:1px solid #ff4d4d; padding:7px; border-radius:5px; cursor:pointer;">Откл.</button>
   </div>
+</div>
+<div class="alarm-modal" id="alarm-modal">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+    <b style="color:#ff3b3b; font-size:13px;">🚨 НАСТРОЙКА ТРЕВОГИ</b>
+    <button type="button" class="popup-close" onclick="document.getElementById('alarm-modal').style.display='none'">✕</button>
+  </div>
+  <div style="color:#cbd5e1; font-size:11px;">Укажите через запятую <b>регион, район или город</b> (например: <i>Йошкар-Ола, Марий Эл, Казань</i>):</div>
+  <input type="text" class="alarm-input" id="alarm-zones" placeholder="Например: Марий Эл, Йошкар-Ола">
+  <div style="display:flex; gap:8px; margin-top:6px;">
+    <button type="button" onclick="toggleAlarm(true)" style="flex:1; background:#991b1b; color:#fff; border:1px solid #ff3b3b; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer;">🔔 ВКЛ</button>
+    <button type="button" onclick="playSirenPulse()" style="background:#22262b; color:#ffd23f; border:1px solid #ffd23f; padding:8px; border-radius:6px; cursor:pointer;">🔊 Тест</button>
+    <button type="button" onclick="toggleAlarm(false)" style="background:#1e293b; color:#94a3b8; border:1px solid #475569; padding:8px; border-radius:6px; cursor:pointer;">Выкл</button>
+  </div>
+  <div style="color:#94a3b8; font-size:10px; margin-top:8px;">⚠️ При включении телефон не гасит экран, чтобы браузер не уснул и подал сирену при опасности в выбранном районе.</div>
+</div>
+
+<div class="alarm-banner" id="alarm-banner">
+  <div style="font-size:32px; margin-bottom:10px;">🚨 ВНИМАНИЕ! ТРЕВОГА! 🚨</div>
+  <div id="alarm-banner-text" style="font-size:15px; max-width:90vw; margin-bottom:20px; line-height:1.5;"></div>
+  <button type="button" onclick="stopAlarmBanner()" style="background:#fff; color:#991b1b; border:none; padding:12px 24px; font-size:14px; font-weight:bold; border-radius:8px; cursor:pointer;">ПОНЯТНО / ОТКЛЮЧИТЬ СИРЕНУ</button>
 </div>
 <a class="donate-btn" id="donate-link" href="#" target="_blank" rel="noopener">💛 Поддержать проект</a>
 <div class="feed-drawer collapsed" id="feed-drawer">
@@ -268,7 +294,163 @@ function disableSecretMode() {
   extUnlocked = false; extRawTargets = [];
   localStorage.removeItem('radar_ext_code');
   document.getElementById('code-modal').style.display = 'none';
-  renderMap();
+  let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+renderMap();
 }
 
 function smoothStepZoom(delta) {
@@ -277,7 +459,163 @@ function smoothStepZoom(delta) {
   const s = delta > 0 ? 2 : 0.5, cx = vp.clientWidth / 2, cy = vp.clientHeight / 2;
   stage.style.transition = 'transform 0.22s ease-out';
   stage.style.transform = `translate(${cx * (1 - s)}px, ${cy * (1 - s)}px) scale(${s})`;
-  setTimeout(() => { zoom = targetZ; renderMap(); }, 220);
+  setTimeout(() => { zoom = targetZ; let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+renderMap(); }, 220);
 }
 
 let mode = null, startX = 0, startY = 0, panX = 0, panY = 0;
@@ -286,7 +624,163 @@ function applyPan(dx, dy) { panX = dx; panY = dy; stage.style.transform = `trans
 function commitPan() {
   if (panX === 0 && panY === 0) return;
   const c = latLonToWorld(centerLat, centerLon, zoom), ll = worldToLatLon(c.x - panX, c.y - panY, zoom);
-  centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon; panX = 0; panY = 0; renderMap();
+  centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon; panX = 0; panY = 0; let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+renderMap();
 }
 vp.addEventListener('mousedown', e => { if (!e.target.closest('.mk')) { mode = 'pan'; startX = e.clientX; startY = e.clientY; } });
 window.addEventListener('mousemove', e => { if (mode === 'pan') applyPan(e.clientX - startX, e.clientY - startY); });
@@ -320,7 +814,163 @@ vp.addEventListener('touchend', e => {
     mode = null; const newZ = Math.max(3, Math.min(14, Math.round(zoom + Math.log2(curScale))));
     const cOld = latLonToWorld(centerLat, centerLon, zoom), W = vp.clientWidth, H = vp.clientHeight;
     const ll = worldToLatLon(cOld.x + ((W / 2 - curTx) / curScale - W / 2), cOld.y + ((H / 2 - curTy) / curScale - H / 2), zoom);
-    centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon; zoom = newZ; renderMap();
+    centerLat = Math.max(-80, Math.min(80, ll.lat)); centerLon = ll.lon; zoom = newZ; let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+renderMap();
   }
 });
 let wheelTimer = null;
@@ -343,7 +993,163 @@ async function refreshRadar(manual) {
   const feed = radarData.feed || [];
   document.getElementById('feed-title').innerText = `📡 ЛЕНТА СВОДОК (${feed.length}) — открыть/скрыть`;
   document.getElementById('feed-list').innerHTML = feed.map(i => `<div class="feed-item ${i.kind}"><b>[${i.time}]</b> ${i.text}</div>`).join('');
-  if (!mode) renderMap();
+  if (!mode) let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+renderMap();
 }
 
 async function refreshExtLayer() {
@@ -351,15 +1157,483 @@ async function refreshExtLayer() {
   const fName = "ext_state_" + VALID_CODE + ".json?t=" + Date.now();
   const rawU = "https://raw." + "githubusercontent." + "com/trepet07186-eng/radar-pfo-web/main/" + fName;
   for (const u of [rawU, fName]) {
-    try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) { const d = await r.json(); extRawTargets = Array.isArray(d.targets) ? d.targets : []; renderMap(); break; } } catch (e) {}
+    try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) { const d = await r.json(); extRawTargets = Array.isArray(d.targets) ? d.targets : []; let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+renderMap(); break; } } catch (e) {}
   }
 }
 
+let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
 renderMap();
 refreshRadar(false);
 refreshExtLayer(); refreshRadar(false);
 setInterval(() => { refreshRadar(false); refreshExtLayer(); refreshRadar(false); }, 30000);
-setInterval(() => { if (extUnlocked && extRawTargets.length > 0 && !mode) renderMap(); }, 1000);
+setInterval(() => { if (extUnlocked && extRawTargets.length > 0 && !mode) let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+let alarmEnabled = localStorage.getItem('radar_alarm_on') === '1';
+let alarmZones = localStorage.getItem('radar_alarm_zones') || '';
+let alertedKeys = JSON.parse(localStorage.getItem('radar_alerted_keys') || '[]');
+let audioCtx = null, sirenTimer = null, wakeLock = null;
+
+function updateAlarmBtnUI() {
+  const btn = document.getElementById('alarm-open-btn');
+  if (!btn) return;
+  if (alarmEnabled && alarmZones.trim()) { btn.className = 'alarm-btn active'; btn.innerText = '🚨 Тревога: ВКЛ'; }
+  else { btn.className = 'alarm-btn'; btn.innerText = '🔕 Тревога'; }
+}
+async function requestWakeLock() {
+  try { if ('wakeLock' in navigator && alarmEnabled) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
+function openAlarmModal() {
+  document.getElementById('alarm-zones').value = alarmZones;
+  document.getElementById('alarm-modal').style.display = 'block';
+}
+function playSirenPulse() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.45);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.9);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.95);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.95);
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+  } catch (e) {}
+}
+function toggleAlarm(state) {
+  alarmZones = document.getElementById('alarm-zones').value.trim();
+  alarmEnabled = state && alarmZones.length > 0;
+  localStorage.setItem('radar_alarm_on', alarmEnabled ? '1' : '0');
+  localStorage.setItem('radar_alarm_zones', alarmZones);
+  updateAlarmBtnUI();
+  document.getElementById('alarm-modal').style.display = 'none';
+  if (alarmEnabled) { playSirenPulse(); requestWakeLock(); checkAlarmTriggers(); }
+  else if (wakeLock) { try { wakeLock.release(); wakeLock = null; } catch (e) {} }
+}
+function stopAlarmBanner() {
+  clearInterval(sirenTimer); sirenTimer = null;
+  document.getElementById('alarm-banner').style.display = 'none';
+}
+function checkAlarmTriggers() {
+  if (!alarmEnabled || !alarmZones.trim()) return;
+  const zones = alarmZones.toLowerCase().replace(/ё/g, 'е').split(',').map(s => s.trim()).filter(Boolean);
+  if (!zones.length) return;
+  let hitText = null;
+  (radarData.points || []).forEach(pt => {
+    if (pt.state !== 'fresh' && pt.state !== 'missile') return;
+    if (pt.state === 'missile' && pt.missile_phase !== 'fresh') return;
+    const hay = `${pt.loc} ${pt.text}`.toLowerCase().replace(/ё/g, 'е');
+    if (hay.includes('отбой') || hay.includes('снятие')) return;
+    if (zones.some(z => hay.includes(z))) {
+      const key = `${pt.ts}_${pt.loc}_${pt.state}`;
+      if (!alertedKeys.includes(key)) {
+        alertedKeys.push(key);
+        if (alertedKeys.length > 150) alertedKeys.shift();
+        localStorage.setItem('radar_alerted_keys', JSON.stringify(alertedKeys));
+        hitText = `<b>${pt.loc}</b> (${pt.ts})<br>${pt.text}`;
+      }
+    }
+  });
+  if (hitText) {
+    document.getElementById('alarm-banner-text').innerHTML = hitText;
+    document.getElementById('alarm-banner').style.display = 'flex';
+    if (!sirenTimer) { playSirenPulse(); sirenTimer = setInterval(playSirenPulse, 1100); }
+  }
+}
+updateAlarmBtnUI();
+if (alarmEnabled) requestWakeLock();
+renderMap(); }, 1000);
 </script>
 </body>
 </html>
