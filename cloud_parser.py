@@ -7,7 +7,7 @@ GEO_FILE = "geo_db.json"
 
 MIRRORS = [
     "".join(["https://t.", "me/s/Kazan_BPLA_716"]),
-    "".join(["https://t.", "me/s/LPRalarm"]),
+    "".join(["https://t.", "me/s/lpr1_treugolnik"]),
     "".join(["https://t.", "me/s/locatorru"]),
 ]
 
