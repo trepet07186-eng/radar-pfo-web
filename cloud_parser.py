@@ -1,14 +1,14 @@
-﻿import os, re, json
+﻿import os, re, json, urllib.request
 from datetime import datetime, timezone, timedelta
-from playwright.sync_api import sync_playwright
 
 MSK = timezone(timedelta(hours=3))
 STATE_FILE = "radar_state.json"
 GEO_FILE = "geo_db.json"
 
-CHANNELS = [
-    "".join(["https://max.", "ru/locatorru"]),
-    "".join(["https://max.", "ru/LPRalarm"]),
+MIRRORS = [
+    "".join(["https://t.", "me/s/Kazan_BPLA_716"]),
+    "".join(["https://t.", "me/s/LPRalarm"]),
+    "".join(["https://t.", "me/s/locatorru"]),
 ]
 
 def should_skip_if_pc_alive():
@@ -35,31 +35,39 @@ def load_geo():
                 db[kn] = (float(v[0]), float(v[1]))
     return db
 
-def scrape_with_browser():
-    posts = []
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        ctx = browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36",
-            locale="ru-RU",
-            viewport={"width": 1280, "height": 900}
-        )
-        page = ctx.new_page()
-        for url in CHANNELS:
-            try:
-                page.goto(url, wait_until="domcontentloaded", timeout=25000)
-                page.wait_for_timeout(4500)
-                body_txt = page.inner_text("body")
-                for line in body_txt.splitlines():
-                    clean = re.sub(r'\s+', ' ', line).strip()
-                    low = clean.lower().replace("ё", "е")
-                    if any(w in low for w in ("опасность", "тревога", "бпла", "ракет", "фиксац", "отбой", "внимание", "пролет", "пролёт")):
-                        if 18 <= len(clean) <= 500 and "перейти в канал" not in low and "скачать" not in low:
-                            posts.append(clean)
-            except Exception as e:
-                print(f"Browser err {url}: {e}")
-        browser.close()
-    return list(dict.fromkeys(posts))[:45]
+def fetch_web_posts():
+    items = []
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0 Safari/537.36"}
+    now_msk = datetime.now(MSK)
+    for url in MIRRORS:
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                html = resp.read().decode("utf-8", errors="ignore")
+            chunks = html.split("tgme_widget_message_wrap")
+            for ch in chunks[-30:]:
+                tm_m = re.search(r'<time[^>]+datetime="([^"]+)"', ch)
+                txt_m = re.search(r'tgme_widget_message_text[^>]*>([\s\S]*?)</div>', ch)
+                if not txt_m:
+                    continue
+                clean = re.sub(r'<br\s*/?>', ' ', txt_m.group(1))
+                clean = re.sub(r'<[^>]+>', ' ', clean)
+                clean = re.sub(r'\s+', ' ', clean).strip()
+                if len(clean) < 12:
+                    continue
+                post_dt = now_msk
+                if tm_m:
+                    try:
+                        post_dt = datetime.fromisoformat(tm_m.group(1).replace("Z", "+00:00")).astimezone(MSK)
+                    except Exception:
+                        pass
+                age_min = (now_msk - post_dt).total_seconds() / 60.0
+                if 0 <= age_min <= 360:
+                    items.append((post_dt, age_min, clean))
+        except Exception as e:
+            print(f"Mirror err {url}: {e}")
+    items.sort(key=lambda x: x[0], reverse=True)
+    return items
 
 def main():
     if should_skip_if_pc_alive():
@@ -71,25 +79,48 @@ def main():
     pats = [(k, re.compile(r'(?<![а-яёa-z0-9\-])' + re.escape(k) + r'(?![а-яёa-z0-9\-])')) for k in sorted_keys]
 
     now_msk = datetime.now(MSK)
-    ts_str = now_msk.strftime("%d.%m.%Y %H:%M")
-    all_texts = scrape_with_browser()
-    print(f"Scraped raw lines: {len(all_texts)}")
+    all_items = fetch_web_posts()
+    print(f"Scraped fresh items (<=6h): {len(all_items)}")
+
+    if not all_items:
+        print("No posts fetched from mirrors, keeping previous state.")
+        return
 
     points = []
     feed = []
     counters = {"fresh": 0, "medium": 0, "faded": 0, "hidden": 0, "killed": 0, "missile": 0}
     seen_pts = set()
+    seen_feed = set()
 
-    for txt in all_texts:
+    for post_dt, age_min, txt in all_items:
         low = txt.lower().replace("ё", "е")
+        t_hm = post_dt.strftime("%H:%M")
+        t_full = post_dt.strftime("%d.%m.%Y %H:%M")
+
+        if (t_hm, txt[:45]) not in seen_feed and len(feed) < 40:
+            seen_feed.add((t_hm, txt[:45]))
+            if "отбой" in low or "снятие" in low:
+                feed.append({"time": t_hm, "text": txt[:350], "kind": "cancel"})
+            else:
+                is_m = any(w in low for w in ("ракета", "ракеты", "ракету", "крылат", "баллист", "реактивн"))
+                is_t = is_m or any(w in low for w in ("фиксац", "пролет", "пролёт", "летит", "летят", "сбит", "уничтож"))
+                feed.append({"time": t_hm, "text": txt[:350], "kind": "missile" if is_m else ("" if is_t else "alert")})
+
         if "отбой" in low or "снятие" in low:
-            feed.append({"time": now_msk.strftime("%H:%M"), "text": txt, "kind": "cancel"})
             continue
+        if not any(w in low for w in ("опасность", "тревога", "бпла", "ракет", "фиксац", "внимание", "пролет", "пролёт", "сбит")):
+            continue
+
         is_missile = any(w in low for w in ("ракета", "ракеты", "ракету", "крылат", "баллист", "реактивн"))
         is_target = is_missile or any(w in low for w in ("фиксац", "пролет", "пролёт", "летит", "летят", "сбит", "уничтож"))
         is_m_alert = (not is_target) and ("ракетн" in low)
-        kind = "missile" if is_missile else ("" if is_target else "alert")
-        feed.append({"time": now_msk.strftime("%H:%M"), "text": txt, "kind": kind})
+
+        if age_min <= 30:
+            age_cls, st_label = "fresh", "Активна"
+        elif age_min <= 60:
+            age_cls, st_label = "medium", "30-60 мин"
+        else:
+            age_cls, st_label = "faded", "Архив"
 
         matched = []
         for k, pat in pats:
@@ -98,24 +129,22 @@ def main():
                 if len(matched) >= 4:
                     break
         for loc_name, (lat, lon) in matched:
-            if (loc_name, txt[:40]) in seen_pts:
+            if (loc_name, t_hm) in seen_pts:
                 continue
-            seen_pts.add((loc_name, txt[:40]))
-            st = "missile" if is_missile else "fresh"
-            if is_missile: counters["missile"] += 1
-            else: counters["fresh"] += 1
+            seen_pts.add((loc_name, t_hm))
+            st = "missile" if is_missile else age_cls
+            if is_missile:
+                counters["missile"] += 1
+            else:
+                counters[age_cls] += 1
             points.append({
                 "lat": round(lat, 4), "lon": round(lon, 4),
-                "state": st, "missile_phase": "fresh" if is_missile else None,
+                "state": st, "missile_phase": age_cls if is_missile else None,
                 "is_target": is_target, "is_missile_alert": is_m_alert,
-                "loc": loc_name, "ts": ts_str,
-                "status": "Ракета" if is_missile else "Активна",
-                "text": txt
+                "loc": loc_name, "ts": t_full,
+                "status": "Ракета" if is_missile else st_label,
+                "text": txt[:350]
             })
-
-    if not points and os.path.exists(STATE_FILE):
-        print("No geo-matched posts found, keeping previous state.")
-        return
 
     out = {
         "source": "cloud",
@@ -127,7 +156,7 @@ def main():
     }
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"Cloud state updated: {len(points)} points.")
+    print(f"Cloud state updated: {len(points)} points, {len(feed)} feed items.")
 
 if __name__ == "__main__":
     main()
