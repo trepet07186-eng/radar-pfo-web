@@ -1,5 +1,6 @@
-﻿import os, re, json, math, urllib.request
+﻿import os, re, json
 from datetime import datetime, timezone, timedelta
+from playwright.sync_api import sync_playwright
 
 MSK = timezone(timedelta(hours=3))
 STATE_FILE = "radar_state.json"
@@ -8,7 +9,6 @@ GEO_FILE = "geo_db.json"
 CHANNELS = [
     "".join(["https://max.", "ru/locatorru"]),
     "".join(["https://max.", "ru/LPRalarm"]),
-    "".join(["https://max.", "ru/join/u_oQxmnLMRAdD8_cG5eQLWSFaxdnOg5zSdr8-I97pOc"]),
 ]
 
 def should_skip_if_pc_alive():
@@ -16,11 +16,10 @@ def should_skip_if_pc_alive():
         return False
     try:
         data = json.load(open(STATE_FILE, "r", encoding="utf-8"))
-        if data.get("source") == "cloud":
+        if "(Облако)" in str(data.get("updated_at", "")) or data.get("source") == "cloud":
             return False
-        upd = datetime.strptime(data["updated_at"], "%d.%m.%Y %H:%M:%S").replace(tzinfo=MSK)
-        age_sec = (datetime.now(MSK) - upd).total_seconds()
-        return age_sec < 210  # Если домашний ПК обновлял карту менее 3.5 минут назад — не мешаем ему
+        upd = datetime.strptime(data["updated_at"][:19], "%d.%m.%Y %H:%M:%S").replace(tzinfo=MSK)
+        return (datetime.now(MSK) - upd).total_seconds() < 210
     except Exception:
         return False
 
@@ -36,23 +35,31 @@ def load_geo():
                 db[kn] = (float(v[0]), float(v[1]))
     return db
 
-def fetch_channel_posts(url):
+def scrape_with_browser():
     posts = []
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36"})
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            html = resp.read().decode("utf-8", errors="ignore")
-        # Извлекаем текстовые блоки публикаций и метки времени из HTML-страницы канала MAX
-        for m in re.finditer(r'<(?:div|p|article)[^>]*>([\s\S]{15,900}?)</(?:div|p|article)>', html):
-            clean = re.sub(r'<[^>]+>', ' ', m.group(1))
-            clean = re.sub(r'\s+', ' ', clean).strip()
-            low = clean.lower().replace("ё", "е")
-            if any(w in low for w in ("опасность", "тревога", "бпла", "ракет", "фиксац", "отбой", "внимание", "пролет", "пролёт")):
-                if 15 <= len(clean) <= 500 and "перейти в канал" not in low:
-                    posts.append(clean)
-    except Exception as e:
-        print(f"Fetch err {url}: {e}")
-    return list(dict.fromkeys(posts))[:25]
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        ctx = browser.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36",
+            locale="ru-RU",
+            viewport={"width": 1280, "height": 900}
+        )
+        page = ctx.new_page()
+        for url in CHANNELS:
+            try:
+                page.goto(url, wait_until="domcontentloaded", timeout=25000)
+                page.wait_for_timeout(4500)
+                body_txt = page.inner_text("body")
+                for line in body_txt.splitlines():
+                    clean = re.sub(r'\s+', ' ', line).strip()
+                    low = clean.lower().replace("ё", "е")
+                    if any(w in low for w in ("опасность", "тревога", "бпла", "ракет", "фиксац", "отбой", "внимание", "пролет", "пролёт")):
+                        if 18 <= len(clean) <= 500 and "перейти в канал" not in low and "скачать" not in low:
+                            posts.append(clean)
+            except Exception as e:
+                print(f"Browser err {url}: {e}")
+        browser.close()
+    return list(dict.fromkeys(posts))[:45]
 
 def main():
     if should_skip_if_pc_alive():
@@ -65,16 +72,15 @@ def main():
 
     now_msk = datetime.now(MSK)
     ts_str = now_msk.strftime("%d.%m.%Y %H:%M")
-    all_texts = []
-    for u in CHANNELS:
-        all_texts.extend(fetch_channel_posts(u))
+    all_texts = scrape_with_browser()
+    print(f"Scraped raw lines: {len(all_texts)}")
 
     points = []
     feed = []
     counters = {"fresh": 0, "medium": 0, "faded": 0, "hidden": 0, "killed": 0, "missile": 0}
     seen_pts = set()
 
-    for txt in all_texts[:45]:
+    for txt in all_texts:
         low = txt.lower().replace("ё", "е")
         if "отбой" in low or "снятие" in low:
             feed.append({"time": now_msk.strftime("%H:%M"), "text": txt, "kind": "cancel"})
@@ -108,7 +114,7 @@ def main():
             })
 
     if not points and os.path.exists(STATE_FILE):
-        print("No new posts parsed, keeping previous state.")
+        print("No geo-matched posts found, keeping previous state.")
         return
 
     out = {
