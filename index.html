@@ -504,37 +504,34 @@ setInterval(checkAlarmTriggers, 15000);
   👥 Онлайн: <b id="online-cnt" style="color:#38bdf8;">1</b>
 </div>
 <script>
+window.__radarOnlineCb = function(d) {
+  if (d && typeof d.online === "number") {
+    var el = document.getElementById("online-cnt");
+    if (el) el.textContent = d.online;
+  }
+};
 (function(){
-  const GAS_URL = "https://script." + "google." + "com/macros/s/AKfycbxbG__SMyx7HYOboc2MP4ueemVcsgOlXql3UbYoyl-cSSHaioYaqxb_pCYqv3HHbkHw/exec";
-  let sid = "";
+  var GAS_URL = "https://script." + "google." + "com/macros/s/AKfycbxbG__SMyx7HYOboc2MP4ueemVcsgOlXql3UbYoyl-cSSHaioYaqxb_pCYqv3HHbkHw/exec";
+  var sid = "";
   try {
     sid = sessionStorage.getItem("radar_pfo_sid");
     if (!sid) {
       sid = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
       sessionStorage.setItem("radar_pfo_sid", sid);
     }
-  } catch (e) {
-    sid = "u_" + Math.random().toString(36).slice(2, 12);
-  }
-  async function pingOnline() {
+  } catch (e) { sid = "u_" + Math.random().toString(36).slice(2, 12); }
+
+  function pingOnline() {
     if (document.hidden) return;
-    try {
-      const r = await fetch(GAS_URL + "?id=" + encodeURIComponent(sid) + "&t=" + Date.now(), {
-        method: "GET",
-        redirect: "follow",
-        cache: "no-store"
-      });
-      if (r.ok) {
-        const d = await r.json();
-        if (d && typeof d.online === "number") {
-          document.getElementById("online-cnt").textContent = d.online;
-        }
-      }
-    } catch (e) {}
+    var old = document.getElementById("gas-jsonp-ping");
+    if (old) old.remove();
+    var s = document.createElement("script");
+    s.id = "gas-jsonp-ping";
+    s.src = GAS_URL + "?id=" + encodeURIComponent(sid) + "&callback=__radarOnlineCb&t=" + Date.now();
+    document.body.appendChild(s);
   }
   pingOnline();
   setInterval(pingOnline, 60000);
 })();
 </script>
 </body>
-</html>
