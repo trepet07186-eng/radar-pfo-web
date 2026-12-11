@@ -62,7 +62,7 @@
 <body>
 <div class="top-bar">
   <div class="status-pill" id="status-box" onclick="refreshRadar(true)">Загрузка обстановки...</div>
-  <button type="button" class="alarm-btn" id="alarm-open-btn" onclick="openAlarmModal()">🔕 Тревога</button><button type="button" class="pc-btn" id="pc-chan-btn">💻 ПК-версия (звук + сетка РЛС)</button>
+  <button type="button" class="alarm-btn" id="alarm-open-btn" onclick="openAlarmModal()">🔕 Тревога</button><button type="button" class="pc-btn" id="pc-chan-btn" style="border-color:#38bdf8;color:#38bdf8;">ℹ️ О карте</button>
 </div>
 <div class="zoom-box">
   <button type="button" class="zoom-btn" onclick="smoothStepZoom(1)">+</button>
@@ -250,7 +250,6 @@ function renderMap() {
   }
 }
 // Кнопка перехода в канал MAX + длительное нажатие (1.5 сек) для входа по коду ovzrku1990
-const MAX_CHANNEL_URL = "https://max." + "ru/channel_radar_pfo";
 const pcBtn = document.getElementById('pc-chan-btn');
 let holdTimer = null, holdTriggered = false;
 
@@ -266,7 +265,7 @@ const startHold = e => {
 const endHold = e => {
   if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
   if (!holdTriggered && e.type !== 'mouseleave' && e.type !== 'touchmove') {
-    window.open(MAX_CHANNEL_URL, '_blank', 'noopener');
+    document.getElementById('info-modal').style.display = 'flex';
   }
   holdTriggered = false;
 };
