@@ -500,5 +500,41 @@ setInterval(checkAlarmTriggers, 15000);
     </div>
   </div>
 </div>
+<div id="online-badge" title="Пользователей на карте сейчас" style="position:fixed;top:48px;right:12px;z-index:9500;background:rgba(15,23,42,0.82);border:1px solid #334155;border-radius:14px;padding:3px 10px;color:#94a3b8;font-family:monospace;font-size:11px;backdrop-filter:blur(4px);pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,0.45);">
+  👥 Онлайн: <b id="online-cnt" style="color:#38bdf8;">1</b>
+</div>
+<script>
+(function(){
+  const GAS_URL = "https://script." + "google." + "com/macros/s/AKfycbxbG__SMyx7HYOboc2MP4ueemVcsgOlXql3UbYoyl-cSSHaioYaqxb_pCYqv3HHbkHw/exec";
+  let sid = "";
+  try {
+    sid = sessionStorage.getItem("radar_pfo_sid");
+    if (!sid) {
+      sid = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+      sessionStorage.setItem("radar_pfo_sid", sid);
+    }
+  } catch (e) {
+    sid = "u_" + Math.random().toString(36).slice(2, 12);
+  }
+  async function pingOnline() {
+    if (document.hidden) return;
+    try {
+      const r = await fetch(GAS_URL + "?id=" + encodeURIComponent(sid) + "&t=" + Date.now(), {
+        method: "GET",
+        redirect: "follow",
+        cache: "no-store"
+      });
+      if (r.ok) {
+        const d = await r.json();
+        if (d && typeof d.online === "number") {
+          document.getElementById("online-cnt").textContent = d.online;
+        }
+      }
+    } catch (e) {}
+  }
+  pingOnline();
+  setInterval(pingOnline, 60000);
+})();
+</script>
 </body>
 </html>
