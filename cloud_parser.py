@@ -148,7 +148,9 @@ def fetch_channel_6h(slug, max_pages=8):
                 raw_html_body = txt_m.group(1)
                 if re.search(r'(?:<a\b|https?://|t\.me/|_alarm)', raw_html_body, re.I):
                     continue
-                clean = re.sub(r'<br\s*/?>', ' ', raw_html_body)
+                clean = re.sub(r'<div[^>]*tgme_widget_message_reactions[^>]*>[\s\S]*?</div>', ' ', raw_html_body)
+                clean = re.sub(r'<span[^>]*tgme_reaction[^>]*>[\s\S]*?</span>', ' ', clean)
+                clean = re.sub(r'<br\s*/?>', ' ', clean)
                 clean = re.sub(r'<[^>]+>', ' ', clean)
                 clean = re.sub(r'\s+', ' ', clean).strip()
                 if len(clean) < 10:
@@ -191,8 +193,11 @@ def main():
 
     payload, cancel_events, feed = [], [], []
     seen_feed, seen_pts = set(), set()
+    safe_phrases = ("звуки опасности не несут", "опасности нет", "угрозы нет", "опасность отсутствует")
     for post_dt, age_min, raw_text in all_items:
         text_lower = raw_text.lower().replace("ё", "е")
+        if any(sp in text_lower for sp in safe_phrases):
+            continue
         t_hm = post_dt.strftime("%H:%M")
         t_full = post_dt.strftime("%d.%m.%Y %H:%M")
         is_cancel = is_cancel_alert_text(raw_text)
