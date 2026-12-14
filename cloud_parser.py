@@ -1,4 +1,5 @@
-﻿import os, re, json, math, urllib.request
+﻿from cloud_tracker import AutoTracker
+import os, re, json, math, urllib.request
 from datetime import datetime, timezone, timedelta
 
 MSK = timezone(timedelta(hours=3))
@@ -191,6 +192,7 @@ def main():
     keywords = ("фиксац", "пролёт", "пролет", "пролета", "пролёта", "фиксируют", "удар", "атак", "обстрел", "пуск", "запуск", "работа вкс", "прилёт", "прилет", "взрыв", "детонац", "сброс", "хлопок", "хлопк", "направлен", "курс", "в сторону", "летит", "движени", "прош", "маршр", "сбит", "сбил", "уничтож", "ликвидир", "перехвач", "перехват", "подавлен", "обезвреж")
     alert_keywords = ("опасность", "внимание", "угроза", "ракетная опасность", "опасно", "тревога", "работа пво")
 
+    tracker = AutoTracker(geo_all)
     payload, cancel_events, feed = [], [], []
     seen_feed, seen_pts = set(), set()
     safe_phrases = ("звуки опасности не несут", "опасности нет", "угрозы нет", "опасность отсутствует")
@@ -215,7 +217,10 @@ def main():
         if not locations:
             continue
         if is_cancel:
-            for (lat, lon, loc_name) in locations:
+            if is_bpla_or_missile and not is_missile:
+            first_lat, first_lon, first_loc = locations[0]
+            tracker.process_fix(post_dt.timestamp(), first_loc, first_lat, first_lon, raw_text, locations, is_killed=is_killed)
+        for (lat, lon, loc_name) in locations:
                 rad_km = 130.0 if any(w in text_lower for w in ("област", "край", "республик", "крым", "лнр", "днр")) else 25.0
                 cancel_events.append((lat, lon, rad_km, post_dt))
             continue
@@ -242,6 +247,9 @@ def main():
             state = "missile"
 
         st_label = "Цель поражена / Сбито" if is_killed else ("Ракета" if is_missile else ("Активна" if state == "fresh" else ("30-60 мин" if state == "medium" else "Архив")))
+        if is_bpla_or_missile and not is_missile:
+            first_lat, first_lon, first_loc = locations[0]
+            tracker.process_fix(post_dt.timestamp(), first_loc, first_lat, first_lon, raw_text, locations, is_killed=is_killed)
         for (lat, lon, loc_name) in locations:
             if (loc_name, t_hm) in seen_pts:
                 continue
@@ -284,7 +292,10 @@ def main():
     out = {"source": "cloud", "updated_at": now_msk.strftime("%d.%m.%Y %H:%M:%S") + " (Облако)", "counters": counters, "points": final_pts[:300], "vectors": [], "feed": feed[:35]}
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"Cloud state updated: {len(final_pts)} points.")
+    auto_targets = tracker.export_targets(now_msk.timestamp())
+    with open("auto_ext_state.json", "w", encoding="utf-8") as af:
+        json.dump({"updated_at": now_msk.strftime("%H:%M:%S"), "targets": auto_targets}, af, ensure_ascii=False, separators=(",", ":"))
+    print(f"Cloud state updated: {len(final_pts)} points, {len(auto_targets)} auto-tracks.")
 
 if __name__ == "__main__":
     main()
