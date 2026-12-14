@@ -61,24 +61,31 @@ class WindHelper:
         return round(max(115.0, min(195.0, base_spd + tailwind)), 1)
 def extract_course(text, start_lat, start_lon, locations, geo_db):
     low = (text or "").lower().replace("ё", "е")
-    # 1. Если в сообщении 2 и более геообъекта — считаем вектор от первого ко второму
-    if len(locations) >= 2:
-        lat2, lon2, _ = locations[1]
-        dist, brng = calc_dist_bearing(start_lat, start_lon, lat2, lon2)
-        if dist >= 8.0:
-            return round(brng, 1)
+    # Исключаем малые FPV-дроны из дальней экстраполяции 150 км/ч
+    if re.search(r"\b(?:фпв|fpv)\b", low):
+        return None
 
-    # 2. Поиск фразы "на / в сторону / в направлении <населённый пункт>"
-    m = re.search(r"(?:в\s+сторон[уе]|в\s+направлени[ия]|курс\s+на|летит\s+на|идет\s+на|движется\s+на)\s+([а-яa-z0-9\-]{3,28})", low)
+    # 1. Поиск целевого пункта после "в направлении / в сторону / и далее / курс на" с выбором ближайшего в регионе (10..220 км)
+    m = re.search(r"(?:в\s+сторон[уе]|в\s+направлени[ия]|и\s+далее\s+(?:на|в)?|курс\s+на|летит\s+на|идет\s+на|движется\s+на)\s+([а-яa-z0-9\-]{3,28})", low)
     if m:
-        target_word = m.group(1)
+        tw = m.group(1)[:6]
+        best_brng, best_dist = None, 220.0
         for k, coords in geo_db.items():
             kl = k.lower().replace("ё", "е")
-            if kl.startswith(target_word[:5]) and len(kl) >= 4:
+            if kl.startswith(tw) and len(kl) >= 4:
                 lat2, lon2 = (coords[0], coords[1]) if isinstance(coords, (list, tuple)) else (coords["lat"], coords["lon"])
                 dist, brng = calc_dist_bearing(start_lat, start_lon, lat2, lon2)
-                if dist >= 8.0:
-                    return round(brng, 1)
+                if 10.0 <= dist <= best_dist:
+                    best_dist, best_brng = dist, brng
+        if best_brng is not None:
+            return round(best_brng, 1)
+
+    # 2. Если в сообщении 2+ точных геообъекта в пределах 10..220 км — вектор от первого ко второму
+    for lat2, lon2, loc2 in locations[1:]:
+        if not is_area_name(loc2):
+            dist, brng = calc_dist_bearing(start_lat, start_lon, lat2, lon2)
+            if 10.0 <= dist <= 220.0:
+                return round(brng, 1)
 
     # 3. Поиск сторон света ("на северо-запад", "курс на СЗ" и т.д.)
     for pat, ang in DIR_ANGLES:
