@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -227,22 +227,32 @@ function renderMap() {
       const fwd = moveGeoPoint(cur.lat, cur.lon, 40.0, t.course);
       const ps = latLonToScreen(t.start_lat, t.start_lon), pc = latLonToScreen(cur.lat, cur.lon), pf = latLonToScreen(fwd.lat, fwd.lon);
 
+      const isAuto = !!t.auto;
+      const strokePast = isAuto ? 'rgba(125,211,252,0.28)' : 'rgba(0,191,255,0.45)';
+      const strokeFwd  = isAuto ? 'rgba(125,211,252,0.62)' : '#00bfff';
+
       const l1 = document.createElementNS('http://w3.org', 'line');
       l1.setAttribute('x1', ps.x); l1.setAttribute('y1', ps.y); l1.setAttribute('x2', pc.x); l1.setAttribute('y2', pc.y);
-      l1.setAttribute('stroke', 'rgba(0,191,255,0.45)'); l1.setAttribute('stroke-width', '1.5');
+      l1.setAttribute('stroke', strokePast); l1.setAttribute('stroke-width', isAuto ? '1.2' : '1.5');
       svg.appendChild(l1);
 
       const l2 = document.createElementNS('http://w3.org', 'line');
       l2.setAttribute('x1', pc.x); l2.setAttribute('y1', pc.y); l2.setAttribute('x2', pf.x); l2.setAttribute('y2', pf.y);
-      l2.setAttribute('stroke', '#00bfff'); l2.setAttribute('stroke-width', '2'); l2.setAttribute('stroke-dasharray', '6 5'); l2.setAttribute('class', 'vec-anim');
+      l2.setAttribute('stroke', strokeFwd); l2.setAttribute('stroke-width', isAuto ? '1.5' : '2'); l2.setAttribute('stroke-dasharray', '6 5'); l2.setAttribute('class', 'vec-anim');
       svg.appendChild(l2);
 
       const el = document.createElement('div');
-      el.className = 'mk'; el.style.left = pc.x + 'px'; el.style.top = pc.y + 'px'; el.style.zIndex = 30;
-      el.innerHTML = `<div class="mk-ext"></div><div class="mk-ext-lbl">${t.id}</div>`;
+      el.className = 'mk'; el.style.left = pc.x + 'px'; el.style.top = pc.y + 'px'; el.style.zIndex = isAuto ? 28 : 31;
+      if (isAuto) {
+        el.style.opacity = '0.68';
+        el.innerHTML = `<div class="mk-ext" style="background:#7dd3fc;border-color:rgba(255,255,255,0.7);box-shadow:0 0 6px rgba(125,211,252,0.5);"></div><div class="mk-ext-lbl" style="color:#bae6fd;font-size:10px;">${t.id}</div>`;
+      } else {
+        el.innerHTML = `<div class="mk-ext"></div><div class="mk-ext-lbl">${t.id}</div>`;
+      }
       el.onclick = e => {
         e.stopPropagation();
-        document.getElementById('popup-body').innerHTML = `<b style="color:#00bfff;">Расчётная цель ${t.id}</b><br><b>Курс:</b> ${Math.round(t.course)}° | <b>V:</b> ${Math.round(t.speed)} км/ч<br><b>Коорд:</b> ${cur.lat.toFixed(4)}, ${cur.lon.toFixed(4)}`;
+        const hdr = isAuto ? `<b style="color:#7dd3fc;">Автоэкстраполяция ${t.id}</b>` : `<b style="color:#00bfff;">Расчётная цель ${t.id} (оператор)</b>`;
+        document.getElementById('popup-body').innerHTML = `${hdr}<br><b>Курс:</b> ${Math.round(t.course)}° | <b>V:</b> ${Math.round(t.speed)} км/ч<br><b>Коорд:</b> ${cur.lat.toFixed(4)}, ${cur.lon.toFixed(4)}`;
         document.getElementById('popup').style.display = 'block';
       };
       mkDiv.appendChild(el);
@@ -369,30 +379,24 @@ async function refreshRadar(manual) {
   if (!mode) renderMap();
 }
 
+async function fetchJsonSafe(fname) {
+  const rawU = "https://raw." + "githubusercontent." + "com/trepet07186-eng/radar-pfo-web/main/" + fname + "?t=" + Date.now();
+  try {
+    const r = await fetch(rawU, { cache: 'no-store' });
+    if (r.ok) { const d = await r.json(); return Array.isArray(d.targets) ? d.targets : []; }
+  } catch (e) {}
+  return [];
+}
+
 async function refreshExtLayer() {
   if (!extUnlocked) return;
-  const baseName = "ext_state_" + VALID_CODE + ".json";
-  const apiU = "https://api." + "github." + "com/repos/trepet07186-eng/radar-pfo-web/contents/" + baseName + "?t=" + Date.now();
-  try {
-    const r = await fetch(apiU, { cache: 'no-store', headers: { 'Accept': 'application/vnd.github.v3+json' } });
-    if (r.ok) {
-      const meta = await r.json();
-      if (meta && meta.content) {
-        const binStr = atob(meta.content.replace(/\s/g, ''));
-        const bytes = new Uint8Array(binStr.length);
-        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
-        const d = JSON.parse(new TextDecoder('utf-8').decode(bytes));
-        extRawTargets = Array.isArray(d.targets) ? d.targets : [];
-        renderMap();
-        return;
-      }
-    }
-  } catch (e) {}
-  const rawU = "https://raw." + "githubusercontent." + "com/trepet07186-eng/radar-pfo-web/main/" + baseName + "?t=" + Date.now();
-  try {
-    const r2 = await fetch(rawU, { cache: 'no-store' });
-    if (r2.ok) { const d2 = await r2.json(); extRawTargets = Array.isArray(d2.targets) ? d2.targets : []; renderMap(); }
-  } catch (e) {}
+  const manualName = "ext_state_" + VALID_CODE + ".json";
+  const [manualList, autoList] = await Promise.all([
+    fetchJsonSafe(manualName),
+    fetchJsonSafe("auto_ext_state.json")
+  ]);
+  extRawTargets = [...manualList, ...autoList];
+  renderMap();
 }
 
 renderMap();
