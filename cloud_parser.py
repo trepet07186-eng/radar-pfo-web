@@ -1,4 +1,4 @@
-﻿from cloud_tracker import AutoTracker
+from cloud_tracker import AutoTracker
 import os, re, json, math, urllib.request
 from datetime import datetime, timezone, timedelta
 
@@ -217,10 +217,7 @@ def main():
         if not locations:
             continue
         if is_cancel:
-            if is_bpla_or_missile and not is_missile:
-            first_lat, first_lon, first_loc = locations[0]
-            tracker.process_fix(post_dt.timestamp(), first_loc, first_lat, first_lon, raw_text, locations, is_killed=is_killed)
-        for (lat, lon, loc_name) in locations:
+            for (lat, lon, loc_name) in locations:
                 rad_km = 130.0 if any(w in text_lower for w in ("област", "край", "республик", "крым", "лнр", "днр")) else 25.0
                 cancel_events.append((lat, lon, rad_km, post_dt))
             continue
@@ -246,10 +243,10 @@ def main():
             missile_phase = "fresh" if age_min <= 10 else ("medium" if age_min <= 30 else "faded")
             state = "missile"
 
-        st_label = "Цель поражена / Сбито" if is_killed else ("Ракета" if is_missile else ("Активна" if state == "fresh" else ("30-60 мин" if state == "medium" else "Архив")))
         if is_bpla_or_missile and not is_missile:
             first_lat, first_lon, first_loc = locations[0]
             tracker.process_fix(post_dt.timestamp(), first_loc, first_lat, first_lon, raw_text, locations, is_killed=is_killed)
+        st_label = "Цель поражена / Сбито" if is_killed else ("Ракета" if is_missile else ("Активна" if state == "fresh" else ("30-60 мин" if state == "medium" else "Архив")))
         for (lat, lon, loc_name) in locations:
             if (loc_name, t_hm) in seen_pts:
                 continue
