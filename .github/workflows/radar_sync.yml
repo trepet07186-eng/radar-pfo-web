@@ -1,13 +1,9 @@
-name: Radar PFO Cloud Fallback
+﻿name: Radar PFO Cloud Fallback
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: '*/5 * * * *'
   workflow_dispatch:
-
-concurrency:
-  group: radar-cloud-sync
-  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -17,22 +13,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.11'
       - name: Run cloud parser
         run: python cloud_parser.py
       - name: Commit updated state
         run: |
           git config user.name "RadarPFO-Bot"
           git config user.email "bot@https://github.com"
-          git add radar_state.json
-          if ! git diff --staged --quiet; then
-            if [ "$(git log -1 --pretty=%s)" = "Cloud auto-sync" ]; then
-              git commit --amend -m "Cloud auto-sync" && git push --force-with-lease
-            else
-              git commit -m "Cloud auto-sync" && git push
-            fi
-          fi
+          git add radar_state.json auto_ext_state.json
+          git diff --staged --quiet || (git commit -m "Cloud auto-sync" && git push)
