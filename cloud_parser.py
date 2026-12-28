@@ -174,7 +174,7 @@ def fetch_channel_6h(slug, max_pages=16):
                     continue
                 raw_html_body = txt_m.group(1)
                 raw_no_vrv = re.sub(r'(?:Карта\s+опасностей\s*[-–—]\s*)?<a[^>]*>[^<]*radar-vrv\.ru[^<]*</a>', '', raw_html_body, flags=re.I)
-                if re.search(r'(?:<a\b|https?://|t\.me/|_alarm)', raw_no_vrv, re.I):
+                if slug != 'favt_info' and re.search(r'(?:<a\b|https?://|t\.me/|_alarm)', raw_no_vrv, re.I):
                     continue
                 clean = re.sub(r'<div[^>]*tgme_widget_message_reactions[^>]*>[\s\S]*?</div>', ' ', raw_html_body)
                 clean = re.sub(r'<span[^>]*tgme_reaction[^>]*>[\s\S]*?</span>', ' ', clean)
@@ -358,6 +358,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
