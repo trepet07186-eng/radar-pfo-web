@@ -30,10 +30,10 @@
   .mk-faded { width:10px; height:10px; background:#7fd67f; border:1.5px solid #fff; border-radius:50%; opacity:0.55; }
   .mk-ext { width:12px; height:12px; background:#00bfff; border:2px solid #fff; border-radius:50%; box-shadow:0 0 12px #00bfff; animation:pulse 1.4s infinite; }
   .mk-ext-lbl { position:absolute; left:14px; top:-6px; color:#00bfff; font-size:11px; font-weight:bold; text-shadow:0 0 4px #000; white-space:nowrap; pointer-events:none; }
-  .mk-box { width:36px; height:36px; border:1px dashed #00ff00; border-radius:2px; box-sizing:border-box; animation:boxPulse 1.6s ease-in-out infinite; } @keyframes boxPulse { 0%,100% { opacity:1; box-shadow:0 0 4px rgba(0,255,0,0.4); } 50% { opacity:0.45; box-shadow:0 0 12px rgba(0,255,0,0.95); } }
+  .mk-box { width:36px; height:36px; border:1.5px dashed #ffd600; border-radius:2px; box-sizing:border-box; animation:boxPulse 1.6s ease-in-out infinite; } @keyframes boxPulse { 0%,100% { opacity:1; } 50% { opacity:0.48; } } 50% { opacity:0.45; box-shadow:0 0 12px rgba(255,214,0,0.85); } }
   .mk-box.missile { border-color:#ff1e1e; box-shadow:0 0 8px rgba(255,30,30,0.6); }
-  .mk-box.medium { border-color:#ff9900; }
-  .mk-box.faded { border-color:rgba(145,238,145,0.45); animation:none; }
+  .mk-box.stage-attention { border:1.5px dotted #00e676; } .mk-box.stage-danger { border:1.5px dashed #ffd600; } .mk-box.stage-alarm { border:1.5px dashed #ff8c00; } .mk-box.medium { border-color:#ff9900; }
+  .mk-box.faded, .mk-box.stage-faded { border-color:rgba(150,150,150,0.45); box-shadow:none; animation:none; }
   @keyframes pulse { 0%,100% { transform:translate(-50%,-50%) scale(1); } 50% { transform:translate(-50%,-50%) scale(1.35); } }
 
   .popup-card { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:2000; width:min(90vw, 340px); max-height:60vh; overflow-y:auto; background:rgba(18,22,26,0.98); border:1.5px solid #ffd23f; border-radius:8px; padding:12px; font-size:12px; line-height:1.45; box-shadow:0 0 25px rgba(0,0,0,0.9); display:none; user-select:text; }
@@ -201,7 +201,7 @@ function renderMap() {
     if (pos.x < -120 || pos.x > W + 120 || pos.y < -120 || pos.y > H + 120) return;
     const el = document.createElement('div');
     el.className = 'mk'; el.style.left = pos.x + 'px'; el.style.top = pos.y + 'px'; el.style.zIndex = pt.is_target ? 20 : 5;
-    if (!pt.is_target) el.innerHTML = `<div class="mk-box ${pt.is_missile_alert ? 'missile' : ''} ${pt.state}"></div>`;
+    if (!pt.is_target) el.innerHTML = `<div class="mk-box ${pt.is_missile_alert ? 'missile' : (pt.bpla_stage ? 'stage-' + pt.bpla_stage : '')} ${pt.state}"></div>`;
     else if (pt.state === 'killed') el.innerHTML = '<svg width="16" height="16"><line x1="2" y1="2" x2="14" y2="14" stroke="#ff3333" stroke-width="2.5"/><line x1="14" y1="2" x2="2" y2="14" stroke="#ff3333" stroke-width="2.5"/></svg>';
     else if (pt.state === 'missile') {
       const col = pt.missile_phase === 'fresh' ? '#ff1744' : (pt.missile_phase === 'medium' ? '#ff8c00' : '#8a2a2a');
@@ -539,3 +539,4 @@ window.__radarOnlineCb = function(d) {
 })();
 </script>
 </body>
+
