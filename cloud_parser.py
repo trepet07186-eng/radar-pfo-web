@@ -5,7 +5,7 @@ from datetime import datetime, timezone, timedelta
 MSK = timezone(timedelta(hours=3))
 STATE_FILE = "radar_state.json"
 GEO_FILE = "geo_db.json"
-CHANNELS = ["Kazan_BPLA_716", "lpr1_treugolnik", "vrv_radar", "locatorru", "Korenyako"]
+CHANNELS = ["Kazan_BPLA_716", "lpr1_treugolnik", "vrv_radar", "locatorru", "favt_info"]
 
 AREA_SUFFIXES = ("область", "области", "край", "края", "республика", "республики", "район", "района", "мо", "го", "лнр", "днр")
 
@@ -358,6 +358,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
