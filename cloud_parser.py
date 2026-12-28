@@ -283,7 +283,7 @@ def main():
         if is_bpla_or_missile and not is_missile and not airport_ev:
             first_lat, first_lon, first_loc = locations[0]
             tracker.process_fix(post_dt.timestamp(), first_loc, first_lat, first_lon, raw_text, locations, is_killed=is_killed)
-        st_label = "Аэропорт: ограничения ВВЕДЕНЫ" if state == "airport" else ("Аэропорт: ограничения СНЯТЫ" if state == "airport_lift" else ("Цель поражена / Сбито" if is_killed else ("Ракета" if is_missile else ("Активна" if state == "fresh" else ("30-60 мин" if state == "medium" else "Архив"))))
+        st_label = "Аэропорт: ограничения ВВЕДЕНЫ" if state == "airport" else ("Аэропорт: ограничения СНЯТЫ" if state == "airport_lift" else ("Цель поражена / Сбито" if is_killed else ("Ракета" if is_missile else ("Активна" if state == "fresh" else ("30-60 мин" if state == "medium" else "Архив")))))
         for (lat, lon, loc_name) in locations:
             if (loc_name, t_hm) in seen_pts:
                 continue
@@ -356,6 +356,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
