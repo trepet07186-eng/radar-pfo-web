@@ -53,9 +53,19 @@ def is_kill_event(text: str) -> bool:
 
 def is_cancel_alert_text(text):
     t = str(text or "").lower().replace("ё", "е")
-    if "без отбоя" in t or "ждем отбоя" in t or "ожидайте отбоя" in t:
+    if any(w in t for w in ("без отбоя", "ждем отбоя", "ожидайте отбоя", "опасность сохраняется", "угроза сохраняется", "тревога сохраняется")):
         return False
     return any(k in t for k in ("отбой", "снятие опасности", "снятие угрозы", "опасность отменена", "тревога отменена"))
+
+def classify_bpla_alert_stage(text: str):
+    t = (text or '').lower().replace('ё', 'е')
+    if any(w in t for w in ('тревога', 'особое внимание', 'к окнам не подходим', 'массовой атаке', 'массовый пролет', 'работа пво')):
+        return 'alarm', 'Тревога по БПЛА'
+    if any(w in t for w in ('опасность по бпла', 'беспилотная опасность', 'опасность атаки бпла', 'опасность по бпла сохраняется', 'опасно по бпла')):
+        return 'danger', 'Опасность по БПЛА'
+    if any(w in t for w in ('внимание', 'приготовиться', 'ожидаем повторные', 'повышенного внимания')):
+        return 'attention', 'Внимание по БПЛА'
+    return 'danger', 'Опасность по БПЛА'
 
 def should_skip_if_pc_alive():
     if not os.path.exists(STATE_FILE):
@@ -221,7 +231,7 @@ def main():
         if is_cancel:
             for (lat, lon, loc_name) in locations:
                 rad_km = 130.0 if any(w in text_lower for w in ("област", "край", "республик", "крым", "лнр", "днр")) else 25.0
-                cancel_events.append((lat, lon, rad_km, post_dt))
+                cancel_events.append((lat, lon, rad_km, post_dt, True if "ракетн" in text_lower else (False if any(w in text_lower for w in ("бпла", "беспилот")) else None)))
             continue
         if not (is_bpla_or_missile or is_alert):
             continue
@@ -231,10 +241,14 @@ def main():
                 locations = specific_locs
 
         is_missile_alert = (not is_bpla_or_missile) and ("ракетн" in text_lower)
+        bpla_stage = None
         if not is_bpla_or_missile:
-            f_lim = 45 if is_missile_alert else 90
-            m_lim = 90 if is_missile_alert else 180
-            state = "fresh" if age_min <= f_lim else ("medium" if age_min <= m_lim else "faded")
+            if is_missile_alert:
+                state = "fresh" if age_min <= 45 else ("medium" if age_min <= 90 else "faded")
+            elif age_min > 240.0:
+                state = "faded"; bpla_stage = "faded"
+            else:
+                state = "fresh"; bpla_stage, _ = classify_bpla_alert_stage(raw_text)
         else:
             state = "fresh" if age_min <= 30 else ("medium" if age_min <= 60 else "faded")
 
@@ -253,15 +267,15 @@ def main():
             if (loc_name, t_hm) in seen_pts:
                 continue
             seen_pts.add((loc_name, t_hm))
-            payload.append({"lat": round(lat, 4), "lon": round(lon, 4), "state": state, "missile_phase": missile_phase, "is_target": is_bpla_or_missile, "is_missile_alert": is_missile_alert, "loc": loc_name, "ts": t_full, "_dt": post_dt, "status": st_label, "text": raw_text[:350]})
+            payload.append({"lat": round(lat, 4), "lon": round(lon, 4), "state": state, "bpla_stage": bpla_stage, "missile_phase": missile_phase, "is_target": is_bpla_or_missile, "is_missile_alert": is_missile_alert, "loc": loc_name, "ts": t_full, "_dt": post_dt, "status": st_label, "text": raw_text[:350]})
 
     if cancel_events:
         for p in payload:
             if p.get("is_target", True):
                 continue
-            for (clat, clon, rad_km, c_dt) in cancel_events:
-                if haversine_km(p["lat"], p["lon"], clat, clon) <= rad_km and p["_dt"] <= c_dt:
-                    p["state"] = "faded"
+            for (clat, clon, rad_km, c_dt, c_m) in cancel_events:
+                if (c_m is None or bool(p.get("is_missile_alert")) == c_m) and haversine_km(p["lat"], p["lon"], clat, clon) <= rad_km and p["_dt"] <= c_dt:
+                    p["state"] = "faded"; p["bpla_stage"] = "faded"
                     p["status"] = "Отбой (Архив)"
                     break
 
@@ -298,4 +312,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
 
