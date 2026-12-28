@@ -201,7 +201,9 @@ function renderMap() {
     if (pos.x < -120 || pos.x > W + 120 || pos.y < -120 || pos.y > H + 120) return;
     const el = document.createElement('div');
     el.className = 'mk'; el.style.left = pos.x + 'px'; el.style.top = pos.y + 'px'; el.style.zIndex = pt.is_target ? 20 : 5;
-    if (!pt.is_target) el.innerHTML = `<div class="mk-box ${pt.is_missile_alert ? 'missile' : (pt.bpla_stage ? 'stage-' + pt.bpla_stage : '')} ${pt.state}"></div>`;
+    if (pt.state === 'airport') el.innerHTML = '<div style="width:22px;height:22px;display:flex;align-items:center;justify-content:center;background:#d50000;border:2px solid #fff;border-radius:50%;box-shadow:0 0 10px #ff1744;animation:boxPulse 1.3s ease-in-out infinite;"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="#fff"/></svg></div>';
+    else if (pt.state === 'airport_faded') el.innerHTML = '<div style="width:20px;height:20px;display:flex;align-items:center;justify-content:center;background:#7a2e2e;border:1.5px solid #ccc;border-radius:50%;opacity:0.5;"><svg width="13" height="13" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="#e0e0e0"/><line x1="3" y1="21" x2="21" y2="3" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></div>';
+    else if (!pt.is_target) el.innerHTML = `<div class="mk-box ${pt.is_missile_alert ? 'missile' : (pt.bpla_stage ? 'stage-' + pt.bpla_stage : '')} ${pt.state}"></div>`;
     else if (pt.state === 'killed') el.innerHTML = '<svg width="16" height="16"><line x1="2" y1="2" x2="14" y2="14" stroke="#ff3333" stroke-width="2.5"/><line x1="14" y1="2" x2="2" y2="14" stroke="#ff3333" stroke-width="2.5"/></svg>';
     else if (pt.state === 'missile') {
       const col = pt.missile_phase === 'fresh' ? '#ff1744' : (pt.missile_phase === 'medium' ? '#ff8c00' : '#8a2a2a');
@@ -539,5 +541,6 @@ window.__radarOnlineCb = function(d) {
 })();
 </script>
 </body>
+
 
 
