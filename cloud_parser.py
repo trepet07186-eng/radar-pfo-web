@@ -147,12 +147,14 @@ def fetch_channel_6h(slug, max_pages=8):
                 if not txt_m:
                     continue
                 raw_html_body = txt_m.group(1)
-                if re.search(r'(?:<a\b|https?://|t\.me/|_alarm)', raw_html_body, re.I):
+                raw_no_vrv = re.sub(r'(?:Карта\s+опасностей\s*[-–—]\s*)?<a[^>]*>[^<]*radar-vrv\.ru[^<]*</a>', '', raw_html_body, flags=re.I)
+                if re.search(r'(?:<a\b|https?://|t\.me/|_alarm)', raw_no_vrv, re.I):
                     continue
                 clean = re.sub(r'<div[^>]*tgme_widget_message_reactions[^>]*>[\s\S]*?</div>', ' ', raw_html_body)
                 clean = re.sub(r'<span[^>]*tgme_reaction[^>]*>[\s\S]*?</span>', ' ', clean)
                 clean = re.sub(r'<br\s*/?>', ' ', clean)
                 clean = re.sub(r'<[^>]+>', ' ', clean)
+                clean = re.sub(r'(?:Карта\s+опасностей\s*[-–—]\s*)?radar-vrv\.ru', '', clean, flags=re.I)
                 clean = re.sub(r'\s+', ' ', clean).strip()
                 if len(clean) < 10:
                     continue
@@ -296,3 +298,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
