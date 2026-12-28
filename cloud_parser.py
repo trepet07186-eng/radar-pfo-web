@@ -68,8 +68,8 @@ def classify_bpla_alert_stage(text: str):
     return 'danger', 'Опасность по БПЛА'
 
 _AIRPORT_CTX_RE = re.compile(r"\b(?:аэропорт\w*|прием\s+и\s+выпуск\s+воздушных\s+судов|воздушн\w*\s+суд\w*|план\s+ков[её]р)\b", re.I)
-_AIRPORT_LIFT_RE = re.compile(r"\b(?:снят\w*|снятие|отменен\w*|возобновлен\w*|штатн\w*\s+режим\w*)\b", re.I)
-_AIRPORT_RESTRICT_RE = re.compile(r"\b(?:введен\w*|вводят\w*|ввод\s+ограничен\w*|ограничени\w*\s+на\s+прием|действу\w*\s+ограничени\w*)\b", re.I)
+_AIRPORT_LIFT_RE = re.compile(r"(?:снят\w*|снятие|отменен\w*|возобновлен\w*|штатн\w*\s+режим\w*)\b", re.I)
+_AIRPORT_RESTRICT_RE = re.compile(r"(?:введен\w*|вводят\w*|ввод\s+ограничен\w*|ограничени\w*\s+на\s+прием|действу\w*\s+ограничени\w*)\b", re.I)
 
 def parse_airport_event_type(text: str):
     if not isinstance(text, str) or not text:
@@ -358,6 +358,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
