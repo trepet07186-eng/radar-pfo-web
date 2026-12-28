@@ -135,7 +135,7 @@ def find_coordinates_exact(text, geo_all, geo_patterns):
     for (_, lat, lon, name) in found:
         unique[name] = (lat, lon, name)
     return list(unique.values())
-def fetch_channel_6h(slug, max_pages=8):
+def fetch_channel_6h(slug, max_pages=16):
     items = []
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0 Safari/537.36"}
     now_msk = datetime.now(MSK)
@@ -175,7 +175,7 @@ def fetch_channel_6h(slug, max_pages=8):
                     except Exception:
                         pass
                 age_min = (now_msk - post_dt).total_seconds() / 60.0
-                if age_min > 360.0:
+                if age_min > 720.0:
                     reached_limit = True
                     continue
                 if age_min >= -5.0:
@@ -195,9 +195,9 @@ def main():
     now_msk = datetime.now(MSK)
     all_items = []
     for slug in CHANNELS:
-        all_items.extend(fetch_channel_6h(slug, max_pages=8))
+        all_items.extend(fetch_channel_6h(slug, max_pages=16))
     all_items.sort(key=lambda x: x[0])
-    print(f"Scraped items (<=6h): {len(all_items)}, geo keys: {len(geo_all)}")
+    print(f"Scraped items (<=12h): {len(all_items)}, geo keys: {len(geo_all)}")
     if not all_items:
         return
 
@@ -312,6 +312,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
