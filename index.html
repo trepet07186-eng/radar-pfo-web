@@ -372,7 +372,7 @@ async function refreshRadar(manual) {
   if (!data) return;
   radarData = data;
   const c = radarData.counters || {};
-  box.innerHTML = `<b style="color:#ffd23f">Обновлено: ${radarData.updated_at} 🔄</b><br><span style="color:#00ff00">Актив: ${c.fresh||0}</span> | <span style="color:#ff8c00">Средн: ${c.medium||0}</span> | <span style="color:#ff3333">Ракет: ${c.missile||0}</span> | <span style="color:#9fbf9f">Архив: ${c.faded||0}</span>`;
+  box.innerHTML = `<b style="color:#ffd23f">Обновлено: ${radarData.updated_at} 🔄</b><br><span style="color:#00ff00">Актив: ${c.fresh||0}</span> | <span style="color:#ff8c00">Средн: ${c.medium||0}</span> | <span style="color:#ff3333">Ракет: ${c.missile||0}</span> | <span style="color:#ffd600">Тревог: ${c.alerts||0}</span> | <span style="color:#9fbf9f">Архив: ${c.faded||0}</span>`;
   const feed = radarData.feed || [];
   document.getElementById('feed-title').innerText = `📡 ЛЕНТА СВОДОК (${feed.length}) — открыть/скрыть`;
   document.getElementById('feed-list').innerHTML = feed.map(i => `<div class="feed-item ${i.kind}"><b>[${i.time}]</b> ${i.text}</div>`).join('');
@@ -539,4 +539,5 @@ window.__radarOnlineCb = function(d) {
 })();
 </script>
 </body>
+
 
