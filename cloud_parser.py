@@ -339,11 +339,13 @@ def main():
         p.pop("_dt", None)
     feed.reverse()
 
-    counters = {"fresh": 0, "medium": 0, "faded": 0, "hidden": 0, "killed": 0, "missile": 0, "airport": 0}
+    counters = {"fresh": 0, "medium": 0, "faded": 0, "hidden": 0, "killed": 0, "missile": 0, "airport": 0, "alerts": 0}
     for p in final_pts:
-        if p["state"] == "killed": counters["killed"] += 1
+        if not p.get("is_target", True):
+            if p.get("state") != "faded": counters["alerts"] += 1
         elif p["state"] == "killed": counters["killed"] += 1
         elif p["state"] == "airport": counters["airport"] += 1
+        elif p["state"] == "missile": counters["missile"] += 1
         elif p["state"] in counters: counters[p["state"]] += 1
 
     out = {"source": "cloud", "updated_at": now_msk.strftime("%d.%m.%Y %H:%M:%S") + " (Облако)", "counters": counters, "points": final_pts[:300], "vectors": [], "feed": feed[:35]}
@@ -356,6 +358,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
