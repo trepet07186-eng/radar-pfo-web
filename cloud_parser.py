@@ -343,7 +343,7 @@ def main():
     for p in final_pts:
         if p["state"] == "killed": counters["killed"] += 1
         elif p["state"] == "killed": counters["killed"] += 1
-        elif p["state"] == "airport": counters["airport"] += 1`n        elif p["state"] == "missile": counters["missile"] += 1
+        elif p["state"] == "airport": counters["airport"] += 1
         elif p["state"] in counters: counters[p["state"]] += 1
 
     out = {"source": "cloud", "updated_at": now_msk.strftime("%d.%m.%Y %H:%M:%S") + " (Облако)", "counters": counters, "points": final_pts[:300], "vectors": [], "feed": feed[:35]}
@@ -356,6 +356,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
