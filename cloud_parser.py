@@ -67,6 +67,22 @@ def classify_bpla_alert_stage(text: str):
         return 'attention', 'Внимание по БПЛА'
     return 'danger', 'Опасность по БПЛА'
 
+_AIRPORT_CTX_RE = re.compile(r"\b(?:аэропорт\w*|прием\s+и\s+выпуск\s+воздушных\s+судов|воздушн\w*\s+суд\w*|план\s+ков[её]р)\b", re.I)
+_AIRPORT_LIFT_RE = re.compile(r"\b(?:снят\w*|снятие|отменен\w*|возобновлен\w*|штатн\w*\s+режим\w*)\b", re.I)
+_AIRPORT_RESTRICT_RE = re.compile(r"\b(?:введен\w*|вводят\w*|ввод\s+ограничен\w*|ограничени\w*\s+на\s+прием|действу\w*\s+ограничени\w*)\b", re.I)
+
+def parse_airport_event_type(text: str):
+    if not isinstance(text, str) or not text:
+        return None
+    t = text.lower().replace("ё", "е")
+    if not _AIRPORT_CTX_RE.search(t):
+        return None
+    if _AIRPORT_LIFT_RE.search(t):
+        return "lift"
+    if _AIRPORT_RESTRICT_RE.search(t):
+        return "restrict"
+    return None
+
 def should_skip_if_pc_alive():
     if not os.path.exists(STATE_FILE):
         return False
@@ -214,15 +230,16 @@ def main():
             continue
         t_hm = post_dt.strftime("%H:%M")
         t_full = post_dt.strftime("%d.%m.%Y %H:%M")
-        is_cancel = is_cancel_alert_text(raw_text)
+        airport_ev = parse_airport_event_type(raw_text)
+        is_cancel = (not airport_ev) and is_cancel_alert_text(raw_text)
         is_missile = is_missile_event(raw_text); is_killed = is_kill_event(raw_text); is_killed = is_kill_event(raw_text)
         is_alert = any(kw in text_lower for kw in alert_keywords)
         has_direct_fix = any(w in text_lower for w in ("фиксац", "пролет", "пролёт", "летит", "летят", "сбит", "сбил", "уничтож", "пуск", "выход ракет"))
-        is_bpla_or_missile = is_missile or is_killed or ((not is_alert or has_direct_fix) and any(kw in text_lower for kw in keywords))
+        is_bpla_or_missile = bool(airport_ev) or is_missile or is_killed or ((not is_alert or has_direct_fix) and any(kw in text_lower for kw in keywords))
 
-        if (is_cancel or is_missile or is_alert or is_bpla_or_missile) and (t_hm, raw_text[:45]) not in seen_feed:
+        if (airport_ev or is_cancel or is_missile or is_alert or is_bpla_or_missile) and (t_hm, raw_text[:45]) not in seen_feed:
             seen_feed.add((t_hm, raw_text[:45]))
-            kind = "cancel" if is_cancel else ("missile" if is_missile else ("" if is_bpla_or_missile else "alert"))
+            kind = "cancel" if (is_cancel or airport_ev == "lift") else ("missile" if (is_missile or airport_ev == "restrict") else ("" if is_bpla_or_missile else "alert"))
             feed.append({"time": t_hm, "text": raw_text[:350], "kind": kind})
 
         locations = find_coordinates_exact(raw_text, geo_all, geo_patterns)
@@ -253,16 +270,20 @@ def main():
             state = "fresh" if age_min <= 30 else ("medium" if age_min <= 60 else "faded")
 
         missile_phase = None
-        if is_killed:
+        if airport_ev == "restrict":
+            state = "airport"
+        elif airport_ev == "lift":
+            state = "airport_lift"
+        elif is_killed:
             state = "killed"
         elif is_missile:
             missile_phase = "fresh" if age_min <= 10 else ("medium" if age_min <= 30 else "faded")
             state = "missile"
 
-        if is_bpla_or_missile and not is_missile:
+        if is_bpla_or_missile and not is_missile and not airport_ev:
             first_lat, first_lon, first_loc = locations[0]
             tracker.process_fix(post_dt.timestamp(), first_loc, first_lat, first_lon, raw_text, locations, is_killed=is_killed)
-        st_label = "Цель поражена / Сбито" if is_killed else ("Ракета" if is_missile else ("Активна" if state == "fresh" else ("30-60 мин" if state == "medium" else "Архив")))
+        st_label = "Аэропорт: ограничения ВВЕДЕНЫ" if state == "airport" else ("Аэропорт: ограничения СНЯТЫ" if state == "airport_lift" else ("Цель поражена / Сбито" if is_killed else ("Ракета" if is_missile else ("Активна" if state == "fresh" else ("30-60 мин" if state == "medium" else "Архив"))))
         for (lat, lon, loc_name) in locations:
             if (loc_name, t_hm) in seen_pts:
                 continue
@@ -278,6 +299,29 @@ def main():
                     p["state"] = "faded"; p["bpla_stage"] = "faded"
                     p["status"] = "Отбой (Архив)"
                     break
+
+    ap_lifts = [p for p in payload if p.get("state") == "airport_lift"]
+    if ap_lifts:
+        matched_l = set()
+        for p in payload:
+            if p.get("state") != "airport":
+                continue
+            for idx_l, lp in enumerate(ap_lifts):
+                if haversine_km(p["lat"], p["lon"], lp["lat"], lp["lon"]) <= 35.0 and p["_dt"] <= lp["_dt"]:
+                    p["state"] = "airport_faded"
+                    p["status"] = "Аэропорт: ограничения СНЯТЫ (Архив)"
+                    matched_l.add(idx_l)
+                    break
+        new_pl = []
+        for p in payload:
+            if p.get("state") == "airport_lift":
+                idx_found = next((i for i, x in enumerate(ap_lifts) if x is p), -1)
+                if idx_found in matched_l:
+                    continue
+                p["state"] = "airport_faded"
+                p["status"] = "Аэропорт: ограничения СНЯТЫ (Архив)"
+            new_pl.append(p)
+        payload = new_pl
 
     targets = [p for p in payload if p.get("is_target", True)]
     boxes_raw = [p for p in payload if not p.get("is_target", True)]
@@ -295,11 +339,11 @@ def main():
         p.pop("_dt", None)
     feed.reverse()
 
-    counters = {"fresh": 0, "medium": 0, "faded": 0, "hidden": 0, "killed": 0, "missile": 0}
+    counters = {"fresh": 0, "medium": 0, "faded": 0, "hidden": 0, "killed": 0, "missile": 0, "airport": 0}
     for p in final_pts:
         if p["state"] == "killed": counters["killed"] += 1
         elif p["state"] == "killed": counters["killed"] += 1
-        elif p["state"] == "missile": counters["missile"] += 1
+        elif p["state"] == "airport": counters["airport"] += 1`n        elif p["state"] == "missile": counters["missile"] += 1
         elif p["state"] in counters: counters[p["state"]] += 1
 
     out = {"source": "cloud", "updated_at": now_msk.strftime("%d.%m.%Y %H:%M:%S") + " (Облако)", "counters": counters, "points": final_pts[:300], "vectors": [], "feed": feed[:35]}
@@ -312,6 +356,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
