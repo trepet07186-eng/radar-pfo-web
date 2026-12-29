@@ -29,8 +29,11 @@ def is_missile_event(text):
     t = str(text or "").lower().replace("ё", "е")
     if "реактивн" in t and "бпла" in t and "ракет" not in t:
         return False
-    t_clean = re.sub(r'(?:авиационн\w*[-\s]+)?ракетн(?:ая|ой|ую|ые|ых|о)[-\s]+(?:бомбов\w*[-\s]+)?(?:опасност\w*|тревог\w*|угроз\w*)', ' ', t)
-    t_clean = re.sub(r'по\s+ракетн\w*\s+опасност\w*', ' ', t_clean)
+    is_m_alert = bool(re.search(r'(?:авиационн\w*[-\s]+)?(?:ракетн\w*[-\s]+(?:бомбов\w*[-\s]+)?(?:опасност\w*|тревог\w*|угроз\w*)|угроз\w*\s+ракетн\w*\s+удар\w*)', t))
+    has_actual_missile = any(w in t for w in ("пуск", "выход ракет", "летит ракет", "летят ракет", "фиксац", "сбит", "сбил", "уничтож", "перехвач", "прилет", "прилёт", "взрыв", "детонац", "баллист", "крылат", "atacms", "атакамс", "himars", "хаймарс", "шторм", "storm", "фламинго", "нептун", "паляниц", "рсзо"))
+    if is_m_alert and not has_actual_missile:
+        return False
+    t_clean = re.sub(r'(?:авиационн\w*[-\s]+)?(?:ракетн\w*[-\s]+(?:бомбов\w*[-\s]+)?(?:опасност\w*|тревог\w*|угроз\w*)|угроз\w*\s+ракетн\w*\s+удар\w*)', ' ', t)
     if re.search(r"\b(?:шторм|storm\s*shadow|atacms|атакамс|himars|хаймарс|фламинго|нептун|паляниц\w*|рсзо)\b", t_clean):
         return True
     return any(w in t_clean for w in ("ракета", "ракеты", "ракету", "ракетой", "ракет", "ракетам", "ракетами", "крылат", "баллист", "реактивн"))
@@ -330,7 +333,7 @@ def main():
     for bp in boxes_raw:
         ck = (bp["lat"], bp["lon"])
         prev = boxes_merged.get(ck)
-        if prev is None or (st_rank.get(bp["state"], 2), 0 if bp["is_missile_alert"] else 1) < (st_rank.get(prev["state"], 2), 0 if prev["is_missile_alert"] else 1):
+        if prev is None or (0 if (bp["is_missile_alert"] and bp["state"] != "faded") else 1, st_rank.get(bp["state"], 2)) < (0 if (prev["is_missile_alert"] and prev["state"] != "faded") else 1, st_rank.get(prev["state"], 2)):
             boxes_merged[ck] = bp
 
     final_pts = targets + list(boxes_merged.values())
@@ -358,6 +361,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
