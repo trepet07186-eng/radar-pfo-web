@@ -31,7 +31,7 @@
   .mk-ext { width:12px; height:12px; background:#00bfff; border:2px solid #fff; border-radius:50%; box-shadow:0 0 12px #00bfff; animation:pulse 1.4s infinite; }
   .mk-ext-lbl { position:absolute; left:14px; top:-6px; color:#00bfff; font-size:11px; font-weight:bold; text-shadow:0 0 4px #000; white-space:nowrap; pointer-events:none; }
   .mk-box { width:36px; height:36px; border:1.5px dashed #ffd600; border-radius:2px; box-sizing:border-box; animation:boxPulse 1.6s ease-in-out infinite; } @keyframes boxPulse { 0%,100% { opacity:1; } 50% { opacity:0.48; } } 50% { opacity:0.45; box-shadow:0 0 12px rgba(255,214,0,0.85); } }
-  .mk-box.missile { border:1.5px dashed #ff1e1e !important; box-shadow:0 0 8px rgba(255,30,30,0.65); } .mk-box.missile.medium { border-color:#ff5252; }
+  .mk-box.missile { border:1.5px dashed #ff1e1e !important; box-shadow:0 0 11px rgba(255,255,255,0.9), 0 0 8px rgba(255,30,30,0.85) !important; } .mk-box.missile.medium { border-color:#ff1e1e !important; box-shadow:none !important; } .mk-box.missile.faded { border-color:rgba(220,40,40,0.45) !important; box-shadow:none !important; animation:none !important; } .mk-box.missile.medium { border-color:#ff5252; }
   .mk-box.stage-attention { border:1.5px dotted #00e676; } .mk-box.stage-danger { border:1.5px dashed #ffd600; } .mk-box.stage-alarm { border:1.5px dashed #ff8c00; } .mk-box.medium { border-color:#ff9900; }
   .mk-box.faded, .mk-box.stage-faded { border-color:rgba(150,150,150,0.45); box-shadow:none; animation:none; }
   @keyframes pulse { 0%,100% { transform:translate(-50%,-50%) scale(1); } 50% { transform:translate(-50%,-50%) scale(1.35); } }
@@ -541,7 +541,6 @@ window.__radarOnlineCb = function(d) {
 })();
 </script>
 </body>
-
 
 
 
