@@ -27,7 +27,7 @@ def haversine_km(lat1, lon1, lat2, lon2):
 
 def is_missile_event(text):
     t = str(text or "").lower().replace("ё", "е")
-    if "реактивн" in t and "бпла" in t and "ракет" not in t:
+    if re.search(r"возможн\w*\s+(?:прол[её]т\w*|пуск\w*|применен\w*)\s+ракет|внимание\s+по\s+возможн", t):`n        return False`n    if "реактивн" in t and "бпла" in t and "ракет" not in t:
         return False
     is_m_alert = bool(re.search(r'(?:авиационн\w*[-\s]+)?(?:ракетн\w*[-\s]+(?:бомбов\w*[-\s]+)?(?:опасност\w*|тревог\w*|угроз\w*)|угроз\w*\s+ракетн\w*\s+удар\w*)', t))
     has_actual_missile = any(w in t for w in ("пуск", "выход ракет", "летит ракет", "летят ракет", "фиксац", "сбит", "сбил", "уничтож", "перехвач", "прилет", "прилёт", "взрыв", "детонац", "баллист", "крылат", "atacms", "атакамс", "himars", "хаймарс", "шторм", "storm", "фламинго", "нептун", "паляниц", "рсзо"))
@@ -361,6 +361,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
