@@ -62,6 +62,25 @@ def is_cancel_alert_text(text):
         return False
     return any(k in t for k in ("отбой", "снятие опасности", "снятие угрозы", "опасность отменена", "тревога отменена"))
 
+_MISSILE_ALERT_BROAD_RE = re.compile(
+    r"(?:авиационн\w*[-\s]+)?(?:ракетн\w*|баллистич\w*[-\s]+опасност\w*|угроз\w*\s+ракет\w*|\bр/о\b|\bр\.о\.\b)",
+    re.I,
+)
+_BPLA_ALERT_STRICT_RE = re.compile(
+    r"(?:\bбпла\b|беспилот\w*|\bдрон\w*|воздушн\w*\s+(?:опасност\w*|тревог\w*|угроз\w*))",
+    re.I,
+)
+
+def is_missile_alert_strict(text: str) -> bool:
+    t = str(text or "").lower().replace("ё", "е")
+    return bool(_MISSILE_ALERT_BROAD_RE.search(t))
+
+def is_bpla_alert_strict(text: str) -> bool:
+    t = str(text or "").lower().replace("ё", "е")
+    if _MISSILE_ALERT_BROAD_RE.search(t):
+        return False
+    return bool(_BPLA_ALERT_STRICT_RE.search(t))
+
 def classify_bpla_alert_stage(text: str):
     t = (text or '').lower().replace('ё', 'е')
     if any(w in t for w in ('тревога', 'особое внимание', 'к окнам не подходим', 'массовой атаке', 'массовый пролет', 'работа пво')):
@@ -262,7 +281,7 @@ def main():
             if specific_locs:
                 locations = specific_locs
 
-        is_missile_alert = (not is_bpla_or_missile) and ("ракетн" in text_lower)
+        is_missile_alert = (not is_bpla_or_missile) and is_missile_alert_strict(raw_text)
         bpla_stage = None
         if not is_bpla_or_missile:
             if is_missile_alert:
